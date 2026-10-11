@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Robot - Tạo Đề Thông Minh</title>
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=11">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
@@ -1034,6 +1034,35 @@ function saoLuu() {
         </div>
     </div>
 
+    <!-- Modal Đăng đề ôn tập (.docx) -->
+    <div id="reviewPublishModal" class="modal-overlay">
+        <div class="modal-content" style="width: 500px; max-width: 95%;">
+            <div class="modal-header">
+                <h3><i class="fa-brands fa-github"></i> Đăng đề ôn tập lên GitHub</h3>
+                <button class="close-btn" onclick="closeReviewPublish()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="rpInfo" style="font-size: 13px; color: var(--text-muted); margin: 12px 0 0;"></p>
+            <div class="form-group" style="margin-top: 14px;">
+                <label>Kho lưu trữ (cùng kho với đề trực tuyến)</label>
+                <select id="rpRepo" class="form-control" onchange="rpPreview()"></select>
+            </div>
+            <div class="form-group">
+                <label>Khối</label>
+                <select id="rpKhoi" class="form-control" onchange="rpPreview()"></select>
+            </div>
+            <div class="form-group">
+                <label>Tên file đề ôn</label>
+                <input type="text" id="rpName" class="form-control" oninput="rpPreview()" onkeydown="if(event.key==='Enter')confirmReviewPublish()" autocomplete="off">
+                <div id="rpLink" style="font-size: 12px; color: var(--text-muted); margin-top: 6px; word-break: break-all;"></div>
+            </div>
+            <p style="font-size: 12px; color: var(--text-muted);">File đề ôn <b>không có đáp án</b>. Bản giáo viên (có đáp án) chỉ tải về, không bao giờ được đăng.</p>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top: 12px;">
+                <button class="btn-outline" onclick="closeReviewPublish()">Hủy</button>
+                <button class="btn-primary" id="rpBtn" onclick="confirmReviewPublish()"><i class="fa-brands fa-github"></i> Soạn (nếu cần) &amp; đăng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Đăng một hoặc nhiều đề đã tạo -->
     <div id="batchPublishModal" class="modal-overlay">
         <div class="modal-content" style="width: 860px; max-width: 96%; max-height: 92vh; display: flex; flex-direction: column;">
@@ -1097,6 +1126,12 @@ function saoLuu() {
                 <div style="flex:1;"></div>
                 <button class="btn-outline" onclick="closeReviewModal()">Đóng</button>
                 <button class="btn-primary" onclick="exportHTML()"><i class="fa-solid fa-download"></i> Tải xuống HTML</button>
+                <div class="review-btn-row" style="flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px dashed var(--border-color); padding-top:10px;">
+                    <span style="font-size:13px; color:var(--text-muted);"><i class="fa-solid fa-file-word"></i> Đề ôn tập (1,5 lần số câu, không đáp án):</span>
+                    <button class="btn-outline" onclick="downloadReview(currentExamId, false)" title="AI soạn thêm 50% câu, xáo trộn, không đáp án"><i class="fa-solid fa-download"></i> Tải đề ôn (.docx)</button>
+                    <button class="btn-outline" onclick="openReviewPublish(currentExamId)" title="Đăng file đề ôn lên GitHub cùng kho với đề"><i class="fa-brands fa-github"></i> Đăng đề ôn</button>
+                    <button class="btn-outline" onclick="downloadReview(currentExamId, true)" title="Có đáp án và lời giải — chỉ để in/dạy, không đăng"><i class="fa-solid fa-user-tie"></i> Bản giáo viên (.docx)</button>
+                </div>
                 <button class="btn-primary" style="background: #24292f;" onclick="publishExam()" title="Đăng đề lên GitHub Pages và lấy link gửi học sinh"><i class="fa-brands fa-github"></i> Đăng lên GitHub &amp; lấy link</button>
             </div>
         </div>
@@ -1159,7 +1194,8 @@ function saoLuu() {
     </div>
 
     <script src="../shared/scores.js?v=2"></script>
+    <script src="review.js?v=1"></script>
     <script src="template_data.js"></script>
-    <script src="app.js?v=15"></script>
+    <script src="app.js?v=16"></script>
 </body>
 </html>

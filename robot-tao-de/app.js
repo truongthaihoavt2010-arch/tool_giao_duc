@@ -147,6 +147,12 @@ function renderExamsTable() {
                 <td>
                     <button class="btn-view" onclick="downloadExam(${exam.id})"><i class="fa-solid fa-download"></i> Tải HTML</button>
                     <button class="btn-view" style="margin-left:5px;" onclick="openBatchPublish([${exam.id}])" title="Đăng đề này lên GitHub và lấy link"><i class="fa-brands fa-github"></i> Đăng GitHub</button>
+                    <div style="margin-top:6px;">
+                        <button class="btn-view" onclick="downloadReview(${exam.id}, false)" title="Đề ôn tập: 1,5 lần số câu, không đáp án"><i class="fa-solid fa-file-word"></i> Đề ôn</button>
+                        <button class="btn-view" style="margin-left:5px;" onclick="openReviewPublish(${exam.id})" title="Đăng file đề ôn lên GitHub (cùng kho với đề)"><i class="fa-brands fa-github"></i> Đăng đề ôn</button>
+                        <button class="btn-view" style="margin-left:5px;" onclick="downloadReview(${exam.id}, true)" title="Có đáp án và lời giải — chỉ để in/dạy"><i class="fa-solid fa-user-tie"></i> Bản GV</button>
+                        ${Array.isArray(exam.reviewExtras) ? `<button class="btn-view" style="margin-left:5px;" onclick="regenerateReviewExtras(${exam.id})" title="Soạn lại câu thêm bằng AI">↻</button>` : ''}
+                    </div>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -1035,22 +1041,24 @@ function appendChatMessage(text, sender) {
 // ======= 5. AI GENERATOR LOGIC =======
 // countsOverride: {mcq, tf, fill, calc} — dùng khi cần tạo bù số câu còn thiếu
 // avoidQuestions: danh sách câu hỏi đã có, để AI không tạo trùng
-function buildPrompt(contextText, countsOverride = null, avoidQuestions = []) {
-    const subject = document.getElementById('subject').value || "Không xác định";
-    const grade = document.getElementById('grade').value || "Không xác định";
-    const khoi = document.getElementById('khoi')?.value || '';
+// ctx (tùy chọn): {subject, grade, khoi, topic, desc, quota:{Dễ, Trung bình, Khó}} — soạn câu cho một đề đã có, không đọc từ form
+function buildPrompt(contextText, countsOverride = null, avoidQuestions = [], ctx = null) {
+    const subject = (ctx && ctx.subject) || document.getElementById('subject').value || "Không xác định";
+    const grade = (ctx && ctx.grade) || document.getElementById('grade').value || "Không xác định";
+    const khoi = ctx ? (ctx.khoi || '') : (document.getElementById('khoi')?.value || '');
     const numQuestions = countsOverride
         ? Object.values(countsOverride).reduce((a, b) => a + b, 0)
         : document.getElementById('numQuestions').value;
-    const topic = document.getElementById('topicInput').value || "";
-    const descInput = document.getElementById('descInput') ? document.getElementById('descInput').value.trim() : "";
-    const diffEasy = document.getElementById('diffEasy').value;
-    const diffMed = document.getElementById('diffMedium').value;
-    const diffHard = document.getElementById('diffHard').value;
+    const topic = ctx ? (ctx.topic || '') : (document.getElementById('topicInput').value || "");
+    const descInput = ctx ? (ctx.desc || '') : (document.getElementById('descInput') ? document.getElementById('descInput').value.trim() : "");
 
     // Tính toán chính xác số câu hỏi cho từng mức độ khó
     const N = parseInt(numQuestions) || 0;
-    const diffQuota = calculateDifficultyQuota(N);
+    const diffQuota = (ctx && ctx.quota) ? ctx.quota : calculateDifficultyQuota(N);
+    const pct = n => (N ? Math.round(n * 100 / N) : 0);
+    const diffEasy = ctx ? pct(diffQuota['Dễ']) : document.getElementById('diffEasy').value;
+    const diffMed = ctx ? pct(diffQuota['Trung bình']) : document.getElementById('diffMedium').value;
+    const diffHard = ctx ? pct(diffQuota['Khó']) : document.getElementById('diffHard').value;
     const numEasy = diffQuota['Dễ'];
     const numMed = diffQuota['Trung bình'];
     const numHard = diffQuota['Khó'];
@@ -1458,7 +1466,8 @@ async function startGeneration(isAutoMode = false) {
                 round: parseInt(document.getElementById('examRound')?.value, 10) || 1,
                 limit: parseInt(document.getElementById('examLimit')?.value, 10) || 0,
                 khoi: parseInt(document.getElementById('khoi')?.value, 10) || 0,
-                type: document.getElementById('examType')?.value || ''
+                type: document.getElementById('examType')?.value || '',
+                topic: topic || ''
             });
             
             document.getElementById('loadingOverlay').classList.remove('active');
@@ -2424,10 +2433,11 @@ function linkPublishedToExams() {
 
 // Dấu "Đã đăng" cạnh tên đề (đề đã được đăng từ trang Đề của tôi)
 function publishedBadge(examId) {
-    const list = getPublished().filter(p => p.examId === examId);
-    if (!list.length) return '';
-    const p = list[0];
-    return `<div style="font-size:12px; font-weight:500; margin-top:3px;"><span style="color:var(--c-green);">✅ Đã đăng</span> · <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.repo.split('/')[1])}</a>${list.length > 1 ? ` · ${list.length} lần` : ''}</div>`;
+    const list = getPublished().filter(p => p.examId === examId && p.kind !== 'on-tap');
+    const online = list.length
+        ? `<div style="font-size:12px; font-weight:500; margin-top:3px;"><span style="color:var(--c-green);">✅ Đã đăng</span> · <a href="${esc(list[0].url)}" target="_blank" rel="noopener">${esc(list[0].repo.split('/')[1])}</a>${list.length > 1 ? ` · ${list.length} lần` : ''}</div>`
+        : '';
+    return online + reviewBadge(examId);
 }
 
 function publishSelectedExams() {
@@ -2663,4 +2673,259 @@ async function bpRun() {
         }
         live.innerHTML = '<span style="color:#b45309;">chưa mở được sau 4 phút — thử lại link sau ít phút</span>';
     });
+}
+
+
+// ======= ĐỀ ÔN TẬP (.docx): 1,5 lần số câu, AI soạn thêm, không đáp án =======
+let docxLibPromise = null;
+function loadDocxLib() {
+    if (window.docx && window.docx.Packer) return Promise.resolve(window.docx);
+    if (!docxLibPromise) docxLibPromise = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'lib/docx.umd.js?v=1';
+        sc.onload = () => (window.docx && window.docx.Packer ? resolve(window.docx) : reject(new Error('Thư viện tạo Word nạp lỗi')));
+        sc.onerror = () => { docxLibPromise = null; reject(new Error('Không nạp được thư viện tạo file Word (lib/docx.umd.js).')); };
+        document.head.appendChild(sc);
+    });
+    return docxLibPromise;
+}
+
+function findExam(id) {
+    return (getStats().recentExams || []).find(e => e.id === id) || null;
+}
+function patchExam(id, patch) {
+    const stats = getStats();
+    const e = (stats.recentExams || []).find(x => x.id === id);
+    if (!e) return null;
+    Object.assign(e, patch);
+    localStorage.setItem('robotStats', JSON.stringify(stats));
+    return e;
+}
+
+function setOverlay(on, text) {
+    const ov = document.getElementById('loadingOverlay');
+    if (!ov) return;
+    ov.classList.toggle('active', !!on);
+    const sub = ov.querySelector('.loading-subtext');
+    if (sub && text) sub.innerText = text;
+}
+
+// Chuẩn hóa một câu do AI soạn thêm (cùng quy tắc với tạo đề)
+function normalizeExtraQuestion(q) {
+    normalizeQuestionType(q);
+    if ((q.type === 'fill' || q.type === 'calc') && q.correctAnswerText === undefined) {
+        q.correctAnswerText = q.correctAnswer || q.answer || q.correct_answer || q.correct || '';
+    }
+    if (q.type === 'calc') {
+        if (typeof q.correctAnswerText === 'number') q.correctAnswerText = String(q.correctAnswerText);
+        else if (typeof q.correctAnswerText === 'string') { const m = q.correctAnswerText.match(/-?\d+([.,]\d+)?/); if (m) q.correctAnswerText = m[0]; }
+    }
+    q.difficulty = normalizeDifficulty(q.difficulty);
+    return q;
+}
+
+function isValidExtra(q) {
+    if (!q || typeof q.question !== 'string' || !q.question.trim()) return false;
+    if (q.type === 'mcq') return Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.correctAnswerIndex) && q.correctAnswerIndex >= 0 && q.correctAnswerIndex < 4;
+    if (q.type === 'tf') return Number.isInteger(q.correctAnswerIndex) && (q.correctAnswerIndex === 0 || q.correctAnswerIndex === 1);
+    if (q.type === 'fill' || q.type === 'calc') return q.correctAnswerText !== undefined && String(q.correctAnswerText).trim() !== '';
+    return false;
+}
+
+// Soạn thêm 50% câu cho đề (lưu cùng đề để các lần tải sau giống hệt nhau)
+async function ensureReviewExtras(exam, force = false) {
+    if (!force && Array.isArray(exam.reviewExtras)) return exam.reviewExtras;
+    const need = ReviewDoc.extraCounts(exam.data);
+    const total = Object.values(need).reduce((a, b) => a + b, 0);
+    let extras = [];
+    if (total > 0) {
+        const ctxBase = {
+            subject: exam.subject, grade: exam.grade, khoi: exam.khoi || inferKhoi(exam.grade),
+            topic: exam.topic || exam.title || '',
+            desc: 'Đây là các câu hỏi BỔ SUNG cho đề ôn tập: cùng phạm vi kiến thức và mức độ với đề gốc, nhưng nội dung câu hỏi phải khác với các câu đã có.'
+        };
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            const have = ReviewDoc.countByType(extras);
+            const missing = {};
+            let miss = 0;
+            Object.keys(need).forEach(t => { missing[t] = Math.max(0, need[t] - have[t]); miss += missing[t]; });
+            if (!miss) break;
+            setOverlay(true, `AI đang soạn thêm ${miss} câu cho đề ôn${attempt > 1 ? ` (lượt ${attempt})` : ''}...`);
+            const quota = ReviewDoc.splitByDifficulty(miss, exam.data, normalizeDifficulty);
+            const avoid = exam.data.map(q => q.question).concat(extras.map(q => q.question));
+            let got = [];
+            try {
+                got = await requestAIQuestions(buildPrompt('', missing, avoid, Object.assign({ quota }, ctxBase)));
+            } catch (e) {
+                if (attempt === 1 && !extras.length) throw e;
+                console.warn('[Đề ôn] Soạn thêm lỗi:', e.message);
+                break;
+            }
+            got = ReviewDoc.dedupeExtras(exam.data.concat(extras), got.map(normalizeExtraQuestion).filter(isValidExtra));
+            // không nhận quá số cần của từng dạng
+            const room = Object.assign({}, missing);
+            got.forEach(q => { if (room[q.type] > 0) { room[q.type]--; extras.push(q); } });
+        }
+    }
+    if (total > 0 && extras.length === 0) throw new Error('AI không soạn được câu thêm hợp lệ (có thể do quá tải). Hãy thử lại sau ít phút.');
+    const seed = (exam.reviewSeed >>> 0) || Math.floor(Math.random() * 2147483647) + 1;
+    patchExam(exam.id, { reviewExtras: extras, reviewSeed: seed, reviewShort: Math.max(0, total - extras.length) });
+    return extras;
+}
+
+// Tạo file .docx (học sinh hoặc giáo viên) — trả về {blob, name, extras, short}
+async function makeReviewDocx(examId, teacher) {
+    let exam = findExam(examId);
+    if (!exam || !Array.isArray(exam.data) || !exam.data.length) throw new Error('Không tìm thấy nội dung của đề này (đề cũ có thể chưa lưu câu hỏi).');
+    const lib = await loadDocxLib();
+    setOverlay(true, 'Đang chuẩn bị đề ôn...');
+    let extras;
+    try {
+        extras = await ensureReviewExtras(exam);
+    } catch (e) {
+        setOverlay(false);
+        const goOn = confirm(`Không soạn được câu thêm bằng AI:\n${e.message}\n\nBạn có muốn tải đề ôn CHỈ gồm các câu của đề trực tuyến (không có câu thêm) không?\n(Lưu ý: học sinh sẽ ôn đúng các câu sẽ thi.)`);
+        if (!goOn) return null;
+        extras = [];
+    }
+    exam = findExam(examId) || exam;
+    const seed = (exam.reviewSeed >>> 0) || 1;
+    const groups = ReviewDoc.buildList(exam.data, extras, seed);
+    const doc = ReviewDoc.build(lib, exam, groups, { teacher });
+    const blob = await ReviewDoc.pack(lib, doc);
+    setOverlay(false);
+    const base = slugFileName(exam.title || `${exam.subject} ${exam.grade}`);
+    return { blob, name: `${base}_${teacher ? 'Ban_giao_vien' : 'De_on_tap'}.docx`, extras, short: exam.reviewShort || 0, exam };
+}
+
+function triggerDownload(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+async function downloadReview(examId, teacher) {
+    if (!examId) return alert('Chưa xác định được đề. Hãy mở đề từ trang "Đề của tôi".');
+    try {
+        const r = await makeReviewDocx(examId, teacher);
+        if (!r) return;
+        triggerDownload(r.blob, r.name);
+        if (r.short > 0) alert(`Lưu ý: AI chỉ soạn thêm được một phần câu (thiếu ${r.short} câu so với yêu cầu 1,5 lần). Bạn có thể bấm "↻" để soạn lại câu thêm.`);
+        renderExamsTable();
+    } catch (e) {
+        setOverlay(false);
+        alert('Không tạo được file Word: ' + e.message);
+    }
+}
+
+async function regenerateReviewExtras(examId) {
+    const exam = findExam(examId);
+    if (!exam) return;
+    if (!confirm('Soạn lại toàn bộ câu thêm bằng AI?\nĐề ôn đã đăng trước đó (nếu có) sẽ khác bản mới cho đến khi bạn đăng lại.')) return;
+    try {
+        await ensureReviewExtras(Object.assign({}, exam, { reviewSeed: 0 }), true);
+        setOverlay(false);
+        renderExamsTable();
+        alert('Đã soạn lại câu thêm. Bấm "Đề ôn (.docx)" để tải bản mới.');
+    } catch (e) {
+        setOverlay(false);
+        alert('Không soạn lại được: ' + e.message);
+    }
+}
+
+// ---- Đăng file đề ôn lên GitHub (cùng kho với đề trực tuyến) ----
+let reviewPublishExamId = null;
+
+function openReviewPublish(examId) {
+    if (isWebVersion()) return alert('Đăng đề chỉ dùng được trên phần mềm chạy ở máy tính (mở bằng MO_TOOL_GIAO_DUC.bat).');
+    const exam = findExam(examId);
+    if (!exam) return alert('Chưa xác định được đề. Hãy mở đề từ trang "Đề của tôi".');
+    const c = getGithubConfig();
+    if (!c.owner || !c.token) {
+        alert('Chưa nhập token GitHub. Vào trang "Google Sheets" › mục "Đăng đề lên GitHub" để cài đặt.');
+        return switchPage('page-settings', document.querySelectorAll('.menu-item')[6]);
+    }
+    reviewPublishExamId = examId;
+    const subj = GH_SUBJECTS.includes(exam.subject) && c.repos[exam.subject] ? exam.subject : '';
+    document.getElementById('rpRepo').innerHTML = '<option value="">— chọn kho —</option>' + bpRepoOptions(c, subj);
+    document.getElementById('rpKhoi').innerHTML = khoiOptionsHtml(exam.khoi || inferKhoi(exam.grade));
+    document.getElementById('rpName').value = `${exam.title || exam.subject} - Đề ôn tập`;
+    const have = Array.isArray(exam.reviewExtras);
+    document.getElementById('rpInfo').innerText = have
+        ? `Đề có sẵn ${exam.reviewExtras.length} câu thêm (đã soạn trước đó). Đăng sẽ dùng đúng bộ câu này.`
+        : `Đề chưa có câu thêm: AI sẽ soạn thêm ${ReviewDoc.totalExtra(exam.data)} câu rồi mới đăng (cần vài chục giây).`;
+    rpPreview();
+    document.getElementById('reviewPublishModal').classList.add('active');
+}
+function closeReviewPublish() { document.getElementById('reviewPublishModal').classList.remove('active'); }
+
+function rpPreview() {
+    const c = getGithubConfig();
+    const repo = c.repos[document.getElementById('rpRepo').value];
+    const file = slugFileName(document.getElementById('rpName').value) + '.docx';
+    document.getElementById('rpLink').innerText = repo
+        ? 'Link sẽ là: ' + ghPagesUrl({ owner: c.owner, repo }, ghExamPath(c, document.getElementById('rpKhoi').value, file))
+        : 'Chưa chọn kho lưu trữ.';
+}
+
+function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+        fr.onerror = () => reject(new Error('Không đọc được file Word'));
+        fr.readAsDataURL(blob);
+    });
+}
+
+async function confirmReviewPublish() {
+    const c = getGithubConfig();
+    const examId = reviewPublishExamId;
+    const subjectKey = document.getElementById('rpRepo').value;
+    const khoi = document.getElementById('rpKhoi').value;
+    const rawName = document.getElementById('rpName').value.trim();
+    if (!subjectKey) return alert('Chưa chọn kho lưu trữ.');
+    if (!khoi) return alert('Vui lòng chọn Khối của đề.');
+    if (!rawName) return alert('Vui lòng đặt tên file đề ôn.');
+    const repo = c.repos[subjectKey];
+    const btn = document.getElementById('rpBtn');
+    btn.disabled = true;
+    try {
+        const r = await makeReviewDocx(examId, false);
+        if (!r) { btn.disabled = false; return; }
+        const b64 = await blobToBase64(r.blob);
+        closeReviewPublish();
+        openPublishModal('⏳ Đang tải đề ôn lên GitHub...', '', 'var(--text-muted)');
+        const cr = Object.assign({}, c, { repo });
+        const file = slugFileName(rawName) + '.docx';
+        const path = ghExamPath(c, khoi, file);
+        const url = ghPagesUrl(cr, path);
+        const apiPath = `${ghRepoPath(cr)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+        let sha;
+        try { sha = (await githubApi(cr, 'GET', `${apiPath}?ref=${encodeURIComponent(c.branch)}`)).sha; } catch (e) { if (e.status !== 404) throw e; }
+        if (sha && !confirm(`Kho "${repo}" đã có file tên "${file}".\nBấm OK để thay bằng bản mới (link giữ nguyên), Hủy để đặt tên khác.`)) { closePublishModal(); return; }
+        const res = await githubApi(cr, 'PUT', apiPath, { message: `Đăng đề ôn ${rawName}`, content: b64, branch: c.branch, ...(sha ? { sha } : {}) });
+        const entry = { path, url, sha: res.content && res.content.sha, repo: `${c.owner}/${repo}`, branch: c.branch, examId, khoi: parseInt(khoi, 10), kind: 'on-tap',
+            title: `${rawName} (Đề ôn tập · ${r.exam.subject} · Khối ${khoi})`, classes: parseClasses(r.exam.grade).join(', '), time: Date.now() };
+        setPublished([entry, ...getPublished().filter(p => !(p.repo === entry.repo && p.path === entry.path))]);
+        renderPublishedList();
+        renderExamsTable();
+        await waitForPages(url);
+    } catch (e) {
+        setOverlay(false);
+        openPublishModal('❌ ' + (e.status === 404 ? `Không tìm thấy kho "${repo}" hoặc token chưa được cấp quyền cho kho này.`
+            : e.status === 403 ? `Token chưa có quyền ghi vào kho "${repo}". ${GH_FIX_HINT}` : e.message), '', 'red');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function reviewBadge(examId) {
+    const list = getPublished().filter(p => p.examId === examId && p.kind === 'on-tap');
+    if (!list.length) return '';
+    const p = list[0];
+    return `<div style="font-size:12px; font-weight:500; margin-top:2px;"><span style="color:#2563eb;">📄 Đề ôn đã đăng</span> · <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.repo.split('/')[1])}</a></div>`;
 }

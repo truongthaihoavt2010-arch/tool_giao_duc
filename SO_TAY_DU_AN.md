@@ -53,6 +53,8 @@ TOOL GIAO DUC/
 │   ├── index.html              Giao diện giáo viên
 │   ├── app.js                  Logic: AI, đọc tài liệu, xuất/đăng đề, đọc Google Sheets
 │   ├── style.css
+│   ├── review.js               Đề ôn tập (.docx): đếm +50% câu, xáo trộn, dựng bản học sinh / giáo viên
+│   ├── lib/docx.umd.js         Thư viện docx 8.5.0 (đặt sẵn, chỉ nạp khi bấm Tải đề ôn)
 │   ├── google_apps_script.js   NGUỒN DUY NHẤT của mã Apps Script (phiên bản 4)
 │   ├── template_test.html      NGUỒN giao diện làm bài của học sinh
 │   ├── template_data.js        (tự sinh) Base64 của template — KHÔNG sửa tay
@@ -64,6 +66,7 @@ TOOL GIAO DUC/
     ├── test_scores.js          26 test — bộ xử lý điểm
     ├── test_apps_script.js     24 test — Apps Script với Google Sheets giả lập
     ├── test_parse_local.js      4 test — đọc đề từ tài liệu / file mẫu Word
+    ├── test_review.js          31 test — đề ôn tập (.docx): số câu thêm, xáo trộn, không lộ đáp án
     └── test_difficulty.js      76 test — phân bổ độ khó
 ```
 
@@ -262,6 +265,8 @@ Robot Tạo Đề ──xuất / đăng GitHub──▶ Đề thi (.html / link)
 - 06/10/2026: thêm đăng **một hoặc nhiều đề đã tạo** từ "Đề của tôi" (xem mục 3.7); kiểm thử thật với 2 kho.
 - 06/10/2026: thêm **Loại kiểm tra** (Thường xuyên, Giữa kỳ I/II, Cuối kỳ I/II, Khảo sát, Ôn tập) để phân biệt bài cùng thời gian làm bài; Apps Script **v4**; bộ xử lý điểm gom nhóm theo loại; cảnh báo khi Apps Script chưa lên bản 4; thêm 13 test (39 + 29). **Giáo viên cần dán mã Apps Script v4 và triển khai phiên bản mới**.
 - 06/10/2026: thêm mục **Khối (6–12)** khi tạo đề; đề đăng vào thư mục `khoiN/` trong kho môn; tên đề mặc định có khối; cảnh báo lớp không thuộc khối; cảnh báo trùng lần kiểm tra chỉ tính cùng khối (theo số đầu của tên lớp); đề cũ tự đoán khối từ tên lớp (lẫn nhiều khối thì bắt chọn). Kiểm thử thật: 2 đề cùng tên Khối 6 và 7 trong một kho không đè nhau.
+
+- 12/10/2026: thêm **Đề ôn tập (.docx)** theo yêu cầu của tác giả (học sinh ôn ở nhà, kiểm tra tập trung tại phòng máy): từ "Đề của tôi" hoặc cửa sổ Xem trước → **Tải đề ôn** (toàn bộ câu của đề trực tuyến + 50% câu thêm mỗi dạng, làm tròn lên; AI soạn câu thêm, xáo trộn chung, **không có đáp án**), **Đăng đề ôn** (cùng kho, thư mục `khoiN/`, tách riêng với đăng đề; có nhãn "Đề ôn đã đăng"), **Bản giáo viên** (có đáp án + lời giải, chỉ tải về, không đăng). Câu thêm lưu cùng đề nên tải lại không đổi nội dung. Kiểm thử bằng AI/GitHub giả lập; **chưa thử với AI thật** (DeepSeek hết số dư).
 
 ### Giai đoạn 6 — Hoàn thiện hồ sơ SKKN (01/10/2026) · `8ba053a`, `47c90b0`
 - Viết lại `SO_TAY_DU_AN.md` đầy đủ; viết `KE_HOACH_VIET_DU_AN.md` (14 kế hoạch đã thực hiện, 12 quyết định thiết kế, bài học).

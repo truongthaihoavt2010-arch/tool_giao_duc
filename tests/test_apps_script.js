@@ -69,7 +69,7 @@ function load(readKey, sheets, nowMs, tweak) {
     };
     let code = SRC.replace('var READ_KEY = "";', `var READ_KEY = ${JSON.stringify(readKey)};`);
     if (tweak) code = tweak(code);
-    const api = new Function(...Object.keys(ctx), code + '; return {doPost, doGet, xoaBaiNopTrung, saoLuu, kiemTraCaiDat, doiNhanKhaoSat, xemTruocNhanKhaoSat};')(...Object.values(ctx));
+    const api = new Function(...Object.keys(ctx), code + '; return {doPost, doGet, xoaBaiNopTrung, saoLuu, kiemTraCaiDat, doiNhanKhaoSat, xemTruocNhanKhaoSat, doiNhanThuongXuyen, xemTruocNhanThuongXuyen};')(...Object.values(ctx));
     return { api, ss, logs };
 }
 
@@ -226,6 +226,39 @@ check('Sao lưu tạo bản sao', /Đã sao lưu: https:\/\/docs\.google\.com\/c
     // Sau khi đổi, ứng dụng đọc được bình thường
     const rows = JSON.parse(t.api.doGet({ parameter: { key: 'k', year: 'all' } }).t);
     check('Sau khi đổi: doGet vẫn trả đủ dữ liệu, có nhãn Khảo sát', [rows.length, rows.filter(r => r.examTime === KS).length], [10, 4]);
+}
+
+{
+    // ---- Đổi nhãn "Thường xuyên" cho đề tạo trước khi có loại (chạy sau khi đề kết thúc) ----
+    const D = (i, label, subject, cls, h) => [i, 'HS' + i, subject, label, cls, new Date(2026, 9, 5, h, 0), 7];
+    const mkSheets = () => [
+        makeSheet('2026-2027', [HEAD7.concat(['MÃ BÀI NỘP']),
+            D(1, '15 Phút - Lần 1 - Tối đa 2 lần', 'Tin học', '7A1', 8),
+            D(2, '15 Phút - Lần 2 - Tối đa 2 lần', 'Tin học', '6A3', 9),
+            D(3, ' 15 phút - lần 1 - tối đa 2 lần ', 'Tin học', '6A1', 10),
+            D(4, '15 Phút - Lần 1 - Tối đa 2 lần', 'Tin học', '8A1', 11),
+            D(5, '10 Phút - Lần 1 - Tối đa 3 lần', 'Lịch sử', '7A1', 12),
+            D(6, 'Thường xuyên - 15 Phút - Lần 1 - Tối đa 2 lần', 'Tin học', '7A1', 13),
+            D(7, 'Khảo sát - 15 Phút - Lần 1', 'Tin học', '7A1', 14),
+            D(8, '15 Phút - Lần 1', 'Tin học', '7A1', 15)])
+    ];
+    const col = sh => sh[0].rows.slice(1).map(r => r[3]);
+    const before = col(mkSheets());
+    const s1 = mkSheets(); const t = load('k', s1, NOW); let copies = 0; t.ss.copy = () => { copies++; return { getUrl: () => 'u' }; };
+
+    check('TX xem trước: đếm 3 dòng, không ghi, không sao lưu', [t.api.xemTruocNhanThuongXuyen(), JSON.stringify(col(s1)) === JSON.stringify(before), copies], [3, true, 0]);
+    t.api.doiNhanThuongXuyen();
+    const after = col(s1);
+    check('TX: đổi 3 dòng Tin học khối 6, 7 (chuẩn hóa chữ)', [after[0], after[1], after[2]],
+        ['Thường xuyên - 15 Phút - Lần 1 - Tối đa 2 lần', 'Thường xuyên - 15 Phút - Lần 2 - Tối đa 2 lần', 'Thường xuyên - 15 Phút - Lần 1 - Tối đa 2 lần']);
+    check('TX: khối 8 / Lịch sử / đã có loại / khảo sát / không giới hạn KHÔNG đổi', after.slice(3), before.slice(3));
+    check('TX: sao lưu đúng 1 lần, chạy lại không làm gì', (() => { t.api.doiNhanThuongXuyen(); return [copies, JSON.stringify(col(s1)) === JSON.stringify(after)]; })(), [1, true]);
+    const s2 = mkSheets(); const t2 = load('k', s2, NOW); t2.ss.copy = () => { throw new Error('Không có quyền Drive'); };
+    t2.api.doiNhanThuongXuyen();
+    check('TX: sao lưu lỗi -> dừng, giữ nguyên', JSON.stringify(col(s2)) === JSON.stringify(before), true);
+    const s3 = mkSheets(); const t3 = load('k', s3, NOW); t3.ss.copy = () => ({ getUrl: () => 'u' });
+    t3.api.doiNhanKhaoSat();
+    check('Đổi nhãn khảo sát không đụng dòng đề thường xuyên có "Tối đa"', col(s3).slice(0, 3), before.slice(0, 3));
 }
 
 console.log(`\n📋 KẾT QUẢ: ${pass}/${pass + fail} PASS, ${fail} FAIL`);

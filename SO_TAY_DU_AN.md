@@ -65,7 +65,7 @@ TOOL GIAO DUC/
 ├── de-thi/                     Đề đã đăng trong kho này (Khảo sát Tin 6, 7)
 └── tests/                      Bộ test tự động (chạy bằng node)
     ├── test_scores.js          26 test — bộ xử lý điểm
-    ├── test_apps_script.js     24 test — Apps Script với Google Sheets giả lập
+    ├── test_apps_script.js     56 test — Apps Script với Google Sheets giả lập
     ├── test_parse_local.js      4 test — đọc đề từ tài liệu / file mẫu Word
     ├── test_review.js          31 test — đề ôn tập (.docx): số câu thêm, xáo trộn, không lộ đáp án
     ├── test_roster_xlsx.js     25 test — bảng điểm theo danh sách lớp + tệp .xlsx
@@ -99,7 +99,7 @@ TOOL GIAO DUC/
    - Lần đầu: **Triển khai › Tùy chọn triển khai mới › Ứng dụng web** · Thực thi: *Tôi* · Quyền truy cập: *Bất kỳ ai* → copy **URL ứng dụng web**.
    - Dán URL vào app → **Lưu & kiểm tra kết nối** → phải thấy *"✅ Apps Script phiên bản 3 · đã bảo vệ bằng mã đọc"*.
 3. **Danh sách học sinh:** trang **Quản lý lớp học** → thêm lớp → **Danh sách** → dán cột họ tên từ Excel (tự bỏ số thứ tự, tên trùng).
-4. **(Tùy chọn) Đăng đề qua GitHub:** 9 kho theo môn đã tạo sẵn (xem mục 3.7). Chỉ cần tạo **một token** *fine-grained* (Only select repositories → chọn 9 kho `kttx-…`, quyền **Contents: Read and write**) → dán ở trang Google Sheets › Đăng đề lên GitHub → **Lưu & kiểm tra** (phải thấy "9/9 kho sẵn sàng"). Chỉ nhập token trên phần mềm chạy ở máy tính, không nhập trên bản web.
+4. **(Tùy chọn) Đăng đề qua GitHub:** 10 kho theo môn đã tạo sẵn (thêm GDCD ngày 13/10/2026) (xem mục 3.7). Chỉ cần tạo **một token** *fine-grained* (Only select repositories → chọn 10 kho `kttx-…`, quyền **Contents: Read and write**) → dán ở trang Google Sheets › Đăng đề lên GitHub → **Lưu & kiểm tra** (phải thấy "10/10 kho sẵn sàng"). Chỉ nhập token trên phần mềm chạy ở máy tính, không nhập trên bản web.
 
 ### 3.2. Cập nhật mã Apps Script (khi phần mềm có bản mới)
 - Sao chép mã mới → dán vào Apps Script → **Lưu** → **Triển khai › Quản lý các lần triển khai › chọn lần triển khai đang dùng › Sửa (bút chì) › Phiên bản: Phiên bản mới › Triển khai**.
@@ -116,7 +116,7 @@ TOOL GIAO DUC/
 - **Khi DeepSeek hết tiền** vẫn soạn được đề: (1) **Đề của tôi › Tải HTML** để xuất lại đề đã có; (2) **tạo từ tài liệu** (không dùng AI); (3) nhập key **Groq** (có gói miễn phí) hoặc OpenRouter ở mục "AI dự phòng" — chất lượng mô hình miễn phí thấp hơn nên cần duyệt kỹ, phần này chưa thử với key thật.
 
 ### 3.7. Kho GitHub theo môn (đăng đề: chọn kho + đặt tên)
-- Mỗi môn **một kho công khai đã bật GitHub Pages** (tài khoản `truongthaihoavt2010-arch`): `kttx-toan`, `kttx-nguvan`, `kttx-tienganh`, `kttx-vatly`, `kttx-hoahoc`, `kttx-sinhhoc`, `kttx-lichsu`, `kttx-dialy`, `kttx-tinhoc` (hai kho `kttx-lichsu`, `kttx-dialy` có từ trước, 7 kho còn lại tạo ngày 05/10/2026). Kho `kttxdialy` (không có chữ `-`) là bản cũ không dùng.
+- Mỗi môn **một kho công khai đã bật GitHub Pages** (tài khoản `truongthaihoavt2010-arch`): `kttx-toan`, `kttx-nguvan`, `kttx-tienganh`, `kttx-vatly`, `kttx-hoahoc`, `kttx-sinhhoc`, `kttx-lichsu`, `kttx-dialy`, `kttx-gdcd`, `kttx-tinhoc` (hai kho `kttx-lichsu`, `kttx-dialy` có từ trước, 7 kho còn lại tạo ngày 05/10/2026). Kho `kttxdialy` (không có chữ `-`) là bản cũ không dùng.
 - **Cách đăng:** Xem trước đề › **Đăng lên GitHub & lấy link** › hộp thoại tự chọn kho theo môn của đề (đổi được) › **đặt tên đề** › Đăng & lấy link. Tên đề thành tên file (bỏ dấu, `_`); link dạng `https://truongthaihoavt2010-arch.github.io/kttx-tinhoc/khoi6/Tin_hoc_khoi_6_15_phut_Lan_1.html`: đề nằm trong **thư mục riêng theo khối** (`khoi6/`, `khoi7/`…) của kho môn, nhánh `main` — nên đề cùng tên của các khối không đè nhau. Đề đăng trước 06/10/2026 nằm ở thư mục gốc kho (không có thư mục khối).
 - Trùng tên đề trong kho → hỏi **ghi đè** (link giữ nguyên). Danh sách "Đề đã đăng" có nút **Gỡ đề**.
 - **Đăng đề đã tạo từ trang "Đề của tôi"** (06/10/2026): nút **Đăng GitHub** ở mỗi dòng (1 đề) hoặc tick nhiều đề rồi **Đăng các đề đã chọn** (nhiều đề). Hộp thoại cho từng đề: tên đề, **kho lưu trữ (môn)**, thời gian, lần kiểm tra, số lần tối đa, lớp áp dụng; phía trên: đổi kho cho tất cả, xáo trộn, chọn tên từ danh sách, ghi đè nếu trùng tên. Đăng xong hiện link + Sao chép + Mã QR + tự báo "link đã hoạt động"; đề đã đăng có dấu **✅ Đã đăng** trong bảng (kể cả đề đăng ngay từ cửa sổ Xem trước lúc tạo; các đề đăng trước 06/10/2026 được tự ghép lại theo lớp + loại + thời gian + lần + khối). Đề được lưu kèm thời gian/lần/số lần tối đa từ lúc tạo; đề cũ thiếu các thông số này lấy theo giá trị đang chọn trên form (sửa được trong hộp thoại); đề cũ chưa lưu câu hỏi bị bỏ qua có thông báo. Cảnh báo 1 lần nếu có đề trùng "môn + thời gian + lần" đã có bài nộp.
@@ -144,6 +144,8 @@ Trong cửa sổ **Xem trước đề**:
 | `xoaBaiNopTrung` | Xóa bài bị ghi trùng (giống hệt, cách nhau < 2 phút) — chạy `saoLuu` trước |
 | `xemTruocNhanKhaoSat` | Chỉ đếm các dòng Tin học khối 6, 7 nhãn `15 Phút` / `Lần 1 - 15 Phút` sẽ đổi — không ghi gì |
 | `doiNhanKhaoSat` | Tự sao lưu rồi đổi các dòng đó thành `Khảo sát - 15 Phút - Lần 1`; không đụng đề có "Tối đa N lần" hay có loại; chạy lại an toàn |
+| `xemTruocNhanThuongXuyen` | Chỉ đếm các dòng Tin học khối 6, 7 nhãn `15 Phút - Lần 1 - Tối đa 2 lần` (đề tạo trước khi có loại) sẽ đổi — không ghi gì |
+| `doiNhanThuongXuyen` | Tự sao lưu rồi đổi các dòng đó thành `Thường xuyên - …`. **Chỉ chạy khi đề đó đã kết thúc.** Chạy lại an toàn |
 | ⚠️ `doPost`, `doGet` | **Không bấm Chạy** — chỉ dùng khi học sinh nộp bài / app đọc dữ liệu |
 
 ---
@@ -270,6 +272,7 @@ Robot Tạo Đề ──xuất / đăng GitHub──▶ Đề thi (.html / link)
 
 - 12/10/2026: thêm **Đề ôn tập (.docx)** theo yêu cầu của tác giả (học sinh ôn ở nhà, kiểm tra tập trung tại phòng máy): từ "Đề của tôi" hoặc cửa sổ Xem trước → **Tải đề ôn** (toàn bộ câu của đề trực tuyến + 50% câu thêm mỗi dạng, làm tròn lên; AI soạn câu thêm, xáo trộn chung, **không có đáp án**), **Đăng đề ôn** (cùng kho, thư mục `khoiN/`, tách riêng với đăng đề; có nhãn "Đề ôn đã đăng"), **Bản giáo viên** (có đáp án + lời giải, chỉ tải về, không đăng). Câu thêm lưu cùng đề nên tải lại không đổi nội dung. Kiểm thử bằng AI/GitHub giả lập, sau đó tác giả đã **kiểm tra với AI thật (DeepSeek) và xác nhận hoạt động tốt**.
 - 13/10/2026: thêm **Excel theo danh sách lớp** (Quản Lý Điểm → Bảng điểm; chọn một lớp và một môn rồi bấm nút): mỗi học sinh một dòng đúng thứ tự danh sách lớp, mỗi bài kiểm tra một cột (điểm cao nhất, quy tắc như cũ), em chưa làm để trống, có Điểm TB, Xếp loại, hàng "đã làm/sĩ số". Tên có bài nộp nhưng không khớp danh sách (gõ sai) nằm ở phần riêng cuối bảng nên không mất điểm; ghép tên không phân biệt hoa/thường, khoảng trắng, dấu (không đoán khi hai em chỉ khác dấu). Danh sách lớp đọc từ trình duyệt (`robotClasses`): chạy đúng trên máy đã nhập danh sách; lớp chưa có danh sách thì hỏi xuất CSV thường. Đã mở thử bằng Excel thật.
+- 13/10/2026: thêm môn **GDCD** (danh sách môn, kho `kttx-gdcd`, Khối, Loại kiểm tra, đề ôn… dùng như các môn khác). Môn lưu trong dữ liệu điểm là chữ `GDCD`.
 
 ### Giai đoạn 6 — Hoàn thiện hồ sơ SKKN (01/10/2026) · `8ba053a`, `47c90b0`
 - Viết lại `SO_TAY_DU_AN.md` đầy đủ; viết `KE_HOACH_VIET_DU_AN.md` (14 kế hoạch đã thực hiện, 12 quyết định thiết kế, bài học).
@@ -320,7 +323,7 @@ Robot Tạo Đề ──xuất / đăng GitHub──▶ Đề thi (.html / link)
 - [ ] Nạp tiền DeepSeek (hoặc nhập key Groq miễn phí) để tạo đề bằng AI.
 - [ ] Nhập danh sách học sinh các lớp, rồi **xuất lại** đề (Khảo sát Tin 6, 7 đang là bản chưa có danh sách chọn tên).
 - [ ] Rà soát SKKN trước khi nộp: tên trường/đơn vị, bảng so sánh thời gian (là ước tính), số liệu mới nhất từ Quản Lý Điểm (mục 4.1.3).
-- [ ] Tạo **một token** fine-grained cho 9 kho `kttx-…` (Contents: Read and write) và dán vào trang Google Sheets › Đăng đề lên GitHub (mục 3.7).
+- [ ] Tạo **một token** fine-grained cho 10 kho `kttx-…` (Contents: Read and write) và dán vào trang Google Sheets › Đăng đề lên GitHub (mục 3.7).
 - [ ] Kiểm tra token GitHub cũ (`ghp_…`) đã bị thu hồi.
 - [ ] Đổi mật khẩu admin đang lưu dạng chữ trong Sheet `HOSOHS20262027` (tab TaiKhoan) — không thuộc dự án này nhưng đã phát hiện.
 

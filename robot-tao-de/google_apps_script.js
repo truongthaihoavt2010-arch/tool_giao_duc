@@ -341,18 +341,45 @@ function xoaBaiNopTrung() {
 }
 
 /**
- * ĐỔI NHÃN ĐỢT KHẢO SÁT (dữ liệu cũ): các dòng Tin học khối 6, 7 có hình thức "15 Phút" hoặc "Lần 1 - 15 Phút"
- * (không có loại) được đổi thành "Khảo sát - 15 Phút - Lần 1". Dòng của đề đang làm (có "Tối đa N lần",
- * có loại...) KHÔNG bị đổi.
- *  - xemTruocNhanKhaoSat : chỉ đếm và báo cáo, KHÔNG ghi gì (nên chạy trước).
- *  - doiNhanKhaoSat      : tự sao lưu Google Sheet rồi mới đổi; nếu sao lưu lỗi thì dừng, không đổi gì.
+ * ĐỔI NHÃN DỮ LIỆU CŨ (chạy từ Apps Script: chọn tên hàm → Chạy). Mỗi việc có 2 hàm:
+ *  - xemTruoc...: chỉ đếm và báo cáo, KHÔNG ghi gì (nên chạy trước).
+ *  - doi...     : tự sao lưu Google Sheet rồi mới đổi; nếu sao lưu lỗi thì dừng, không đổi gì.
  * Chạy lại nhiều lần vẫn an toàn (không còn dòng nào cần đổi thì không làm gì).
+ *
+ *  1. KHẢO SÁT (xemTruocNhanKhaoSat / doiNhanKhaoSat): dòng Tin học khối 6, 7 có hình thức "15 Phút" hoặc
+ *     "Lần 1 - 15 Phút" (không có loại) -> "Khảo sát - 15 Phút - Lần 1". Dòng của đề đang làm (có "Tối đa N lần",
+ *     có loại...) KHÔNG bị đổi.
+ *  2. THƯỜNG XUYÊN (xemTruocNhanThuongXuyen / doiNhanThuongXuyen): dòng Tin học khối 6, 7 có dạng
+ *     "15 Phút - Lần 1 - Tối đa 2 lần" (đề tạo trước khi có "loại") -> "Thường xuyên - 15 Phút - Lần 1 - Tối đa 2 lần".
+ *     CHỈ chạy sau khi đề đó đã kết thúc (bài nộp muộn qua link cũ vẫn mang nhãn cũ).
  */
-function xemTruocNhanKhaoSat() { return doiNhanKhaoSat_(true); }
-function doiNhanKhaoSat() { return doiNhanKhaoSat_(false); }
+function xemTruocNhanKhaoSat() { return doiNhan_(true, cauHinhKhaoSat_()); }
+function doiNhanKhaoSat() { return doiNhan_(false, cauHinhKhaoSat_()); }
+function xemTruocNhanThuongXuyen() { return doiNhan_(true, cauHinhThuongXuyen_()); }
+function doiNhanThuongXuyen() { return doiNhan_(false, cauHinhThuongXuyen_()); }
 
-// Quét mọi tab dữ liệu: trả về các dòng sẽ đổi + số dòng cùng nhãn nhưng KHÔNG thuộc Tin học 6, 7 (giữ nguyên)
-function quetNhanKhaoSat_() {
+// Mỗi cấu hình: ten (dùng trong thông báo), hamDoi, match(nhãn)->nhãn mới hoặc "" nếu không khớp, trongPhamVi(môn, lớp)
+function cauHinhKhaoSat_() {
+  return {
+    ten: "khảo sát", hamDoi: "doiNhanKhaoSat", mota: "\"" + KHAO_SAT_LABEL + "\"",
+    match: function (label) { return isLegacySurveyLabel_(label) ? KHAO_SAT_LABEL : ""; },
+    trongPhamVi: isLegacySurvey_
+  };
+}
+
+function cauHinhThuongXuyen_() {
+  return {
+    ten: "thường xuyên", hamDoi: "doiNhanThuongXuyen", mota: "\"Thường xuyên - …\"",
+    match: function (label) {
+      var m = String(label == null ? "" : label).match(/^\s*(\d+)\s*phút\s*-\s*lần\s*(\d+)\s*-\s*tối\s*đa\s*(\d+)\s*lần\s*$/i);
+      return m ? "Thường xuyên - " + parseInt(m[1], 10) + " Phút - Lần " + parseInt(m[2], 10) + " - Tối đa " + parseInt(m[3], 10) + " lần" : "";
+    },
+    trongPhamVi: isLegacySurvey_
+  };
+}
+
+// Quét mọi tab dữ liệu: trả về các dòng sẽ đổi + số dòng cùng nhãn nhưng ngoài phạm vi (giữ nguyên)
+function quetNhan_(cfg) {
   var plan = [], total = 0, skipped = 0;
   dataSheets_().forEach(function (sheet) {
     var last = sheet.getLastRow();
@@ -360,8 +387,9 @@ function quetNhanKhaoSat_() {
     var rows = sheet.getRange(2, 1, last - 1, 7).getValues();
     var hits = [];
     for (var i = 0; i < rows.length; i++) {
-      if (!isLegacySurveyLabel_(rows[i][3])) continue;
-      if (isLegacySurvey_(rows[i][2], rows[i][4])) hits.push(i); else skipped++;
+      var nhanMoi = cfg.match(rows[i][3]);
+      if (!nhanMoi) continue;
+      if (cfg.trongPhamVi(rows[i][2], rows[i][4])) hits.push({ i: i, nhan: nhanMoi }); else skipped++;
     }
     total += hits.length;
     plan.push({ sheet: sheet, hits: hits, last: last, rows: last - 1 });
@@ -369,14 +397,14 @@ function quetNhanKhaoSat_() {
   return { plan: plan, total: total, skipped: skipped };
 }
 
-function doiNhanKhaoSat_(dryRun) {
-  var scan = quetNhanKhaoSat_();
+function doiNhan_(dryRun, cfg) {
+  var scan = quetNhan_(cfg);
   scan.plan.forEach(function (p) {
     Logger.log("Tab \"" + p.sheet.getName() + "\": " + p.hits.length + " dòng sẽ đổi / " + p.rows + " dòng");
   });
   if (scan.skipped) Logger.log("Giữ nguyên " + scan.skipped + " dòng cùng nhãn nhưng không phải Tin học khối 6, 7.");
   if (dryRun) {
-    Logger.log("XEM TRƯỚC (chưa ghi gì): " + scan.total + " dòng sẽ đổi thành \"" + KHAO_SAT_LABEL + "\". Chạy doiNhanKhaoSat để thực hiện.");
+    Logger.log("XEM TRƯỚC (chưa ghi gì): " + scan.total + " dòng sẽ đổi thành " + cfg.mota + ". Chạy " + cfg.hamDoi + " để thực hiện.");
     return scan.total;
   }
   if (!scan.total) { Logger.log("Không có dòng nào cần đổi."); return 0; }
@@ -384,7 +412,7 @@ function doiNhanKhaoSat_(dryRun) {
   // Sao lưu TRƯỚC (ngoài khóa để không làm học sinh phải chờ khi nộp bài); lỗi thì dừng, không đổi gì
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   try {
-    var copy = ss.copy("Sao lưu trước khi đổi nhãn khảo sát - " + ss.getName() + " - " + Utilities.formatDate(new Date(), TZ, "dd-MM-yyyy HH'h'mm"));
+    var copy = ss.copy("Sao lưu trước khi đổi nhãn " + cfg.ten + " - " + ss.getName() + " - " + Utilities.formatDate(new Date(), TZ, "dd-MM-yyyy HH'h'mm"));
     Logger.log("Đã sao lưu: " + copy.getUrl());
   } catch (err) {
     Logger.log("KHÔNG sao lưu được (" + err.message + ") — DỪNG, chưa đổi gì. Chạy saoLuu để cấp quyền rồi thử lại.");
@@ -394,17 +422,17 @@ function doiNhanKhaoSat_(dryRun) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    scan = quetNhanKhaoSat_(); // quét lại trong khóa: có bài mới nộp trong lúc sao lưu cũng được xử lý
+    scan = quetNhan_(cfg); // quét lại trong khóa: có bài mới nộp trong lúc sao lưu cũng được xử lý
     scan.plan.forEach(function (p) {
       if (!p.hits.length) return;
       var rng = p.sheet.getRange(2, 4, p.last - 1, 1); // chỉ cột HÌNH THỨC KT
       var col = rng.getValues();
-      p.hits.forEach(function (i) { col[i][0] = KHAO_SAT_LABEL; });
+      p.hits.forEach(function (h) { col[h.i][0] = h.nhan; });
       rng.setValues(col);
     });
     SpreadsheetApp.flush();
     CacheService.getScriptCache().removeAll(listYears_().concat(["all"]).map(function (y) { return cachePrefix_(y) + "n"; }));
-    Logger.log("ĐÃ ĐỔI " + scan.total + " dòng thành \"" + KHAO_SAT_LABEL + "\".");
+    Logger.log("ĐÃ ĐỔI " + scan.total + " dòng thành " + cfg.mota + ".");
     return scan.total;
   } finally {
     lock.releaseLock();

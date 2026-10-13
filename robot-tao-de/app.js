@@ -2045,11 +2045,11 @@ window.onload = () => {
 const isWebVersion = () => /\.github\.io$/i.test(location.hostname);
 
 // Mỗi môn một kho đề riêng (đã tạo sẵn, bật GitHub Pages): chọn kho theo môn rồi chỉ cần đặt tên đề
-const GH_SUBJECTS = ['Toán học', 'Ngữ Văn', 'Tiếng Anh', 'Vật lý', 'Hóa học', 'Sinh học', 'Lịch sử', 'Địa lý', 'Tin học'];
+const GH_SUBJECTS = ['Toán học', 'Ngữ Văn', 'Tiếng Anh', 'Vật lý', 'Hóa học', 'Sinh học', 'Lịch sử', 'Địa lý', 'GDCD', 'Tin học'];
 const GH_DEFAULT_REPOS = {
     'Toán học': 'kttx-toan', 'Ngữ Văn': 'kttx-nguvan', 'Tiếng Anh': 'kttx-tienganh',
     'Vật lý': 'kttx-vatly', 'Hóa học': 'kttx-hoahoc', 'Sinh học': 'kttx-sinhhoc',
-    'Lịch sử': 'kttx-lichsu', 'Địa lý': 'kttx-dialy', 'Tin học': 'kttx-tinhoc'
+    'Lịch sử': 'kttx-lichsu', 'Địa lý': 'kttx-dialy', 'GDCD': 'kttx-gdcd', 'Tin học': 'kttx-tinhoc'
 };
 const GH_DEFAULT_OWNER = 'truongthaihoavt2010-arch';
 

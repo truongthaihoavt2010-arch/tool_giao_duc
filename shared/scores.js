@@ -212,7 +212,72 @@
         return String(a).localeCompare(String(b), 'vi', { numeric: true, sensitivity: 'base' });
     }
 
+    // Khóa so sánh tên khi ghép với danh sách lớp: bỏ dấu, đ -> d, hoa/thường, khoảng trắng
+    const looseKey = v => normKey(v).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+
+    /**
+     * Bảng điểm theo danh sách lớp: mỗi học sinh một dòng đúng thứ tự danh sách, mỗi bài kiểm tra một cột.
+     * best: kết quả process().best (điểm cao nhất mỗi lần kiểm tra); roster: mảng tên theo thứ tự lớp.
+     * Em chưa làm bài -> điểm null. Tên có bài nộp mà không khớp danh sách -> extras (không để mất điểm).
+     * Ghép tên: khớp đúng (không phân biệt hoa/thường, khoảng trắng) trước; nếu không có thì khớp không dấu,
+     * chỉ khi không làm lẫn hai em trong danh sách.
+     */
+    function rosterTable(best, roster, opts) {
+        const subject = normKey(opts.subject), cls = normKey(opts.className);
+        const list = (best || []).filter(b => normKey(b.subject) === subject && normKey(b.className) === cls);
+
+        const colTime = new Map();
+        list.forEach(b => {
+            const t = isNaN(b.time) ? Infinity : b.time;
+            if (!colTime.has(b.hinhThuc) || t < colTime.get(b.hinhThuc)) colTime.set(b.hinhThuc, t);
+        });
+        const columns = [...colTime.keys()].sort((a, c) => colTime.get(a) - colTime.get(c) || naturalCompare(a, c));
+
+        const names = (roster || []).map(norm).filter(Boolean);
+        const exact = new Map(), loose = new Map(); // loose: khóa không dấu -> các khóa đúng khác nhau
+        names.forEach((n, i) => {
+            const k = normKey(n), l = looseKey(n);
+            if (!exact.has(k)) exact.set(k, i);
+            if (!loose.has(l)) loose.set(l, new Set());
+            loose.get(l).add(k);
+        });
+        const findRow = name => {
+            const k = normKey(name);
+            if (exact.has(k)) return exact.get(k);
+            const set = loose.get(looseKey(name));
+            return set && set.size === 1 ? exact.get([...set][0]) : undefined;
+        };
+
+        const rows = names.map(name => ({ name, scores: columns.map(() => null) }));
+        const extraMap = new Map();
+        list.forEach(b => {
+            const ci = columns.indexOf(b.hinhThuc);
+            const ri = findRow(b.name);
+            if (ri === undefined) {
+                const k = normKey(b.name);
+                if (!extraMap.has(k)) extraMap.set(k, { name: b.name, scores: columns.map(() => null) });
+                const e = extraMap.get(k);
+                if (e.scores[ci] === null || b.score > e.scores[ci]) e.scores[ci] = b.score;
+                return;
+            }
+            // Roster có hai em trùng tên: cùng điểm cho cả hai (không thể phân biệt)
+            const targets = names.map((n, i) => i).filter(i => normKey(names[i]) === normKey(names[ri]));
+            targets.forEach(i => {
+                const cur = rows[i].scores[ci];
+                if (cur === null || b.score > cur) rows[i].scores[ci] = b.score;
+            });
+        });
+
+        const avgOf = s => { const v = s.filter(x => x !== null); return v.length ? v.reduce((a, c) => a + c, 0) / v.length : null; };
+        const fin = r => Object.assign(r, { avg: avgOf(r.scores) });
+        rows.forEach(fin);
+        const extras = [...extraMap.values()].map(fin).sort((a, c) => a.name.localeCompare(c.name, 'vi'));
+        const done = columns.map((_, ci) => rows.filter(r => r.scores[ci] !== null).length);
+        return { columns, rows, extras, done, total: rows.length };
+    }
+
     const api = {
+        rosterTable, looseKey,
         DUP_WINDOW_MS, escapeHtml, parseTime, schoolYearOf, currentSchoolYear, parseScore,
         parseHinhThuc, buildExamTimeParam, EXAM_TYPES, detectType, hinhThucBase, normalizeRow, formatDateTime, attemptKey,
         process, listSchoolYears, GRADES, gradeOf, naturalCompare, normKey

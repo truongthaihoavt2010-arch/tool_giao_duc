@@ -48,7 +48,8 @@ TOOL GIAO DUC/
 ├── SKKN_TOOL_GIAO_DUC.docx     Báo cáo Sáng kiến kinh nghiệm (18 trang, 15 hình, theo thể thức Nghị định 30)
 ├── SKKN_anh_minh_chung/        17 ảnh chụp phần mềm dùng làm minh chứng (dữ liệu mẫu, tên học sinh hư cấu)
 ├── shared/
-│   └── scores.js               Bộ xử lý điểm DÙNG CHUNG cho 2 ứng dụng
+│   ├── scores.js               Bộ xử lý điểm DÙNG CHUNG cho 2 ứng dụng (có rosterTable: bảng điểm theo danh sách lớp)
+│   └── xlsx.js                 Tạo file Excel (.xlsx) không cần thư viện ngoài
 ├── robot-tao-de/
 │   ├── index.html              Giao diện giáo viên
 │   ├── app.js                  Logic: AI, đọc tài liệu, xuất/đăng đề, đọc Google Sheets
@@ -67,6 +68,7 @@ TOOL GIAO DUC/
     ├── test_apps_script.js     24 test — Apps Script với Google Sheets giả lập
     ├── test_parse_local.js      4 test — đọc đề từ tài liệu / file mẫu Word
     ├── test_review.js          31 test — đề ôn tập (.docx): số câu thêm, xáo trộn, không lộ đáp án
+    ├── test_roster_xlsx.js     25 test — bảng điểm theo danh sách lớp + tệp .xlsx
     └── test_difficulty.js      76 test — phân bổ độ khó
 ```
 
@@ -267,6 +269,7 @@ Robot Tạo Đề ──xuất / đăng GitHub──▶ Đề thi (.html / link)
 - 06/10/2026: thêm mục **Khối (6–12)** khi tạo đề; đề đăng vào thư mục `khoiN/` trong kho môn; tên đề mặc định có khối; cảnh báo lớp không thuộc khối; cảnh báo trùng lần kiểm tra chỉ tính cùng khối (theo số đầu của tên lớp); đề cũ tự đoán khối từ tên lớp (lẫn nhiều khối thì bắt chọn). Kiểm thử thật: 2 đề cùng tên Khối 6 và 7 trong một kho không đè nhau.
 
 - 12/10/2026: thêm **Đề ôn tập (.docx)** theo yêu cầu của tác giả (học sinh ôn ở nhà, kiểm tra tập trung tại phòng máy): từ "Đề của tôi" hoặc cửa sổ Xem trước → **Tải đề ôn** (toàn bộ câu của đề trực tuyến + 50% câu thêm mỗi dạng, làm tròn lên; AI soạn câu thêm, xáo trộn chung, **không có đáp án**), **Đăng đề ôn** (cùng kho, thư mục `khoiN/`, tách riêng với đăng đề; có nhãn "Đề ôn đã đăng"), **Bản giáo viên** (có đáp án + lời giải, chỉ tải về, không đăng). Câu thêm lưu cùng đề nên tải lại không đổi nội dung. Kiểm thử bằng AI/GitHub giả lập, sau đó tác giả đã **kiểm tra với AI thật (DeepSeek) và xác nhận hoạt động tốt**.
+- 13/10/2026: thêm **Excel theo danh sách lớp** (Quản Lý Điểm → Bảng điểm; chọn một lớp và một môn rồi bấm nút): mỗi học sinh một dòng đúng thứ tự danh sách lớp, mỗi bài kiểm tra một cột (điểm cao nhất, quy tắc như cũ), em chưa làm để trống, có Điểm TB, Xếp loại, hàng "đã làm/sĩ số". Tên có bài nộp nhưng không khớp danh sách (gõ sai) nằm ở phần riêng cuối bảng nên không mất điểm; ghép tên không phân biệt hoa/thường, khoảng trắng, dấu (không đoán khi hai em chỉ khác dấu). Danh sách lớp đọc từ trình duyệt (`robotClasses`): chạy đúng trên máy đã nhập danh sách; lớp chưa có danh sách thì hỏi xuất CSV thường. Đã mở thử bằng Excel thật.
 
 ### Giai đoạn 6 — Hoàn thiện hồ sơ SKKN (01/10/2026) · `8ba053a`, `47c90b0`
 - Viết lại `SO_TAY_DU_AN.md` đầy đủ; viết `KE_HOACH_VIET_DU_AN.md` (14 kế hoạch đã thực hiện, 12 quyết định thiết kế, bài học).

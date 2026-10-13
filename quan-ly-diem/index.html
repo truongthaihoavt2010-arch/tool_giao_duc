@@ -122,7 +122,10 @@
                             <div class="card-title">📑 Bảng điểm chi tiết</div>
                             <div class="card-desc" id="scoresCount"></div>
                         </div>
-                        <button class="btn btn-ghost" id="btnScoresCsv"><i class="fa-solid fa-file-csv"></i> Xuất CSV</button>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button class="btn btn-ghost" id="btnRosterXlsx" title="Chọn một lớp và một môn: xuất đúng thứ tự danh sách lớp, em chưa làm bài để trống"><i class="fa-solid fa-file-excel"></i> Excel theo danh sách lớp</button>
+                            <button class="btn btn-ghost" id="btnScoresCsv"><i class="fa-solid fa-file-csv"></i> Xuất CSV</button>
+                        </div>
                     </div>
                     <div class="filters">
                         <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="scoresSearch" type="search" placeholder="Tìm học sinh…"></div>
@@ -203,7 +206,8 @@
     </div>
 </div>
 
-<script src="../shared/scores.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="../shared/scores.js?v=3"></script>
+<script src="../shared/xlsx.js?v=1"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

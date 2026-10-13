@@ -351,6 +351,56 @@
         csvDownload(`BangDiem_${state.year}_${best ? 'DiemCaoNhat' : 'TatCaLanNop'}.csv`, header, rows);
     }
 
+    // Danh sách lớp (nhập ở Robot Tạo Đề, lưu trong trình duyệt): tên học sinh theo đúng thứ tự
+    function rosterOf(className) {
+        try {
+            const key = S.normKey(className);
+            const c = JSON.parse(lsGet('robotClasses', '[]')).find(x => S.normKey(x.name) === key);
+            return c && Array.isArray(c.students) ? c.students.filter(Boolean) : [];
+        } catch (e) { return []; }
+    }
+
+    function exportRosterXlsx() {
+        const subject = $('scoresSubject').value, cls = $('scoresClass').value;
+        if (!cls || !subject) return alert('Hãy chọn một lớp và một môn ở các ô lọc phía trên, rồi bấm lại.');
+        const roster = rosterOf(cls);
+        if (!roster.length) {
+            if (confirm(`Lớp ${cls} chưa có danh sách học sinh (nhập ở Robot Tạo Đề → Quản lý lớp học).
+
+Xuất bảng điểm thường (CSV) thay thế?`)) exportScoresCsv();
+            return;
+        }
+        const t = S.rosterTable(state.result.best, roster, { subject, className: cls });
+        if (!t.columns.length) return alert(`Lớp ${cls} chưa có bài kiểm tra nào môn ${subject} trong năm học ${state.year}.`);
+
+        const head = ['STT', 'Họ và tên', ...t.columns, 'Điểm TB', 'Xếp loại'].map(v => ({ v, s: 'head' }));
+        const line = (r, stt) => [{ v: stt, s: 'num' }, { v: r.name, s: 'body' },
+            ...r.scores.map(x => ({ v: x === null ? null : x, s: 'num' })),
+            { v: r.avg === null ? null : +r.avg.toFixed(2), s: 'num' }, { v: r.avg === null ? null : S.gradeOf(r.avg).label, s: 'num' }];
+        const rows = [
+            [{ v: `BẢNG ĐIỂM LỚP ${cls} - MÔN ${subject.toUpperCase()}`, s: 'title' }],
+            [{ v: `Năm học ${state.year} · Điểm cao nhất mỗi lần kiểm tra · Ô trống: chưa làm bài`, s: 'note' }],
+            [],
+            head,
+            ...t.rows.map((r, i) => line(r, i + 1)),
+            [null, { v: 'Số em đã làm / sĩ số', s: 'bold' }, ...t.done.map(n => ({ v: `${n}/${t.total}`, s: 'num' }))]
+        ];
+        if (t.extras.length) {
+            rows.push([], [{ v: 'Có bài nộp nhưng tên không khớp danh sách lớp (kiểm tra lại cách gõ tên):', s: 'bold' }]);
+            t.extras.forEach(r => rows.push(line(r, '')));
+        }
+        const bytes = window.EduXlsx.build({
+            name: `Lớp ${cls}`, rows,
+            widths: [6, 30, ...t.columns.map(() => 20), 10, 12],
+            merges: [`A1:${window.EduXlsx.colName(t.columns.length + 3)}1`]
+        });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        a.download = `BangDiem_Lop_${cls}_${subject}_${state.year}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, '_');
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
     // ================= XẾP HẠNG =================
     function rankingData() {
         const list = filterBest($('rankSubject').value, $('rankClass').value, '');
@@ -506,6 +556,7 @@
         });
         $('btnStatCsv').addEventListener('click', exportStatCsv);
         $('btnScoresCsv').addEventListener('click', exportScoresCsv);
+        $('btnRosterXlsx').addEventListener('click', exportRosterXlsx);
         $('btnRankCsv').addEventListener('click', exportRankCsv);
     }
 
@@ -514,5 +565,5 @@
     load(false);
 
     // Cho phép kiểm thử
-    window.__eduscore = { state, recompute, load };
+    window.__eduscore = { state, recompute, load, exportRosterXlsx };
 })();

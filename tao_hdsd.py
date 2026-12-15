@@ -1,135 +1,143 @@
-import os
-import subprocess
-import sys
-
-def install_and_import(package):
-    try:
-        import docx
-    except ImportError:
-        subprocess.check_call([sys.executable, "-m", "pip", "install", package])
-        import docx
-
-install_and_import('python-docx')
+"""Tạo HuongDanSuDung_Tool_Giao_Duc.docx (cần: pip install python-docx)."""
+from pathlib import Path
 from docx import Document
-from docx.shared import Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
 
-def add_heading(doc, text, level):
-    h = doc.add_heading(text, level=level)
-    for run in h.runs:
-        run.font.name = 'Times New Roman'
-        run.font.color.rgb = RGBColor(0, 0, 0)
-        run._element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+GOC = Path(__file__).resolve().parent
+ANH = GOC / "SKKN_anh_minh_chung"
+doc = Document()
+s = doc.sections[0]
+s.page_width, s.page_height = Cm(21), Cm(29.7)
+s.left_margin, s.right_margin, s.top_margin, s.bottom_margin = Cm(3), Cm(1.5), Cm(2), Cm(2)
+for ten, co in (("Normal", 13), ("Heading 1", 14), ("Heading 2", 13), ("Title", 16)):
+    st = doc.styles[ten]
+    st.font.name, st.font.size, st.font.color.rgb = "Times New Roman", Pt(co), RGBColor(0, 0, 0)
+    f = st.element.get_or_add_rPr().get_or_add_rFonts()
+    for k in list(f.attrib):
+        if "Theme" in k:
+            del f.attrib[k]
+    for k in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+        f.set(qn(k), "Times New Roman")
+    if ten != "Normal":
+        st.font.bold = True
+doc.styles["Normal"].paragraph_format.space_after = Pt(6)
 
-def add_image_placeholder(doc, text):
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = p.add_run(f"[HƯỚNG DẪN CHÈN ẢNH: {text}]\n(Xóa dòng này và chèn ảnh minh họa vào đây)")
-    run.font.color.rgb = RGBColor(255, 0, 0)
-    run.italic = True
-    run.bold = True
 
-def create_document():
-    doc = Document()
-    
-    style = doc.styles['Normal']
-    font = style.font
-    font.name = 'Times New Roman'
-    font.size = Pt(14)
-    style._element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+def h1(t): doc.add_heading(t, 1)
+def h2(t): doc.add_heading(t, 2)
+def p(t): doc.add_paragraph(t)
 
-    # --- TITLE ---
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = p.add_run("TÀI LIỆU HƯỚNG DẪN SỬ DỤNG VÀ CHỨC NĂNG\nHỆ THỐNG AI AGENT: TOOL GIÁO DỤC TÍCH HỢP\n")
-    run.bold = True
-    run.font.size = Pt(18)
-    
-    doc.add_paragraph("\n")
 
-    # --- PHẦN 1: TỔNG QUAN ---
-    add_heading(doc, "PHẦN I. CÔNG DỤNG CHI TIẾT TỪNG THÀNH PHẦN (MODULES)", 1)
-    
-    doc.add_paragraph(
-        "Hệ thống 'Tool Giáo Dục' không chỉ là một trang web đơn thuần mà là một hệ sinh thái AI Agent hoạt động hoàn toàn trên máy trạm của người dùng (Client-side). "
-        "Hệ thống bao gồm 4 thành phần cốt lõi tương tác chặt chẽ với nhau:"
-    )
+def muc(*ds):
+    for t in ds:
+        dam, sep, con = t.partition("|")
+        d = doc.add_paragraph(style="List Bullet")
+        if sep:
+            d.add_run(dam).bold = True
+            d.add_run(con)
+        else:
+            d.add_run(t)
 
-    add_heading(doc, "1. Thành phần Cổng giao tiếp trung tâm (Portal / index.html)", 2)
-    doc.add_paragraph(style='List Bullet').add_run("Công dụng: ").bold = True
-    doc.add_paragraph("Đóng vai trò như một hệ điều hành thu nhỏ (Dashboard). Nó gộp 2 phần mềm độc lập (Robot Tạo Đề và Quản Lý Điểm) vào chung một khung nhìn. Sử dụng công nghệ Iframe Isolation giúp 2 app chạy song song mà không bị xung đột dữ liệu (Memory Leak hay Variable Collision).")
-    doc.add_paragraph(style='List Bullet').add_run("Cơ chế hoạt động: ").bold = True
-    doc.add_paragraph("Có thanh điều hướng (Navigation Bar) dùng để chuyển đổi nhanh giữa 2 phần mềm chỉ trong 0.1 giây mà không cần tải lại trang.")
 
-    add_heading(doc, "2. Thành phần AI Agent cốt lõi (Robot Tạo Đề - app.js)", 2)
-    doc.add_paragraph("Đây là trái tim của hệ thống, được thiết kế như một AI Agent chuyên biệt cho việc khảo thí:")
-    doc.add_paragraph(style='List Bullet').add_run("Động cơ LLM (Large Language Model): ").bold = True
-    doc.add_paragraph("Sử dụng kỹ thuật Prompt Engineering để 'nhốt' AI vào vai trò của một Giáo sư ra đề. AI sẽ tự động phân tích ngữ nghĩa văn bản giáo viên nhập vào, trích xuất từ khóa và sinh ra câu hỏi trắc nghiệm kèm 4 đáp án (trong đó có 1 đáp án đúng và 3 đáp án nhiễu có tính logic cao).")
-    doc.add_paragraph(style='List Bullet').add_run("Module Cân bằng tải & Dự phòng thông minh (AI Routing): ").bold = True
-    doc.add_paragraph("Tính năng đắt giá nhất của Agent. Khi hệ thống gọi đến OpenRouter mà bị quá tải mạng (Timeout 10 giây) hoặc hết giới hạn (Rate Limit), Agent không báo lỗi văng ra ngoài. Thay vào đó, nó tự động kích hoạt 'Kế hoạch B' - Kết nối sang máy chủ Groq và gọi mô hình Llama-3.3-70B-Versatile (mô hình 70 tỷ tham số siêu thông minh) để tiếp tục tạo đề thi mà người dùng hầu như không nhận ra sự cố ngắt quãng.")
-    
-    add_heading(doc, "3. Thành phần Lưu trữ & Quản Lý Điểm (React App)", 2)
-    doc.add_paragraph(style='List Bullet').add_run("Công dụng: ").bold = True
-    doc.add_paragraph("Là sổ điểm điện tử cá nhân của giáo viên, giúp lưu lại lịch sử làm bài, điểm số định kỳ của học sinh.")
-    doc.add_paragraph(style='List Bullet').add_run("Bảo mật & Tốc độ: ").bold = True
-    doc.add_paragraph("Hoạt động 100% dựa trên LocalStorage (Bộ nhớ trình duyệt). Do không lưu trên Cloud, tốc độ truy xuất, tìm kiếm, lọc tên học sinh là tức thời (Real-time). Dữ liệu điểm số học sinh được bảo mật tuyệt đối trên ổ cứng máy tính cá nhân.")
+def buoc(*ds):
+    for i, t in enumerate(ds, 1):
+        d = doc.add_paragraph(f"{i}. {t}")
+        d.paragraph_format.left_indent = Cm(1)
+        d.paragraph_format.first_line_indent = Cm(-0.6)
 
-    add_heading(doc, "4. Thành phần Đóng gói Desktop App (PWA & File Batch)", 2)
-    doc.add_paragraph(style='List Bullet').add_run("Công dụng: ").bold = True
-    doc.add_paragraph("Loại bỏ cảm giác 'đang dùng một trang web'. File MO_TOOL_GIAO_DUC.bat tự động kích hoạt trình duyệt (Chrome/Edge) ở chế độ App-mode (không có thanh địa chỉ, tab hay dấu trang). Giao diện hiển thị y hệt phần mềm cài đặt chuẩn trên Windows (Native App), tối đa hóa diện tích làm việc.")
 
-    doc.add_page_break()
+def hinh(tep, chu, rong=14.5):
+    d = doc.add_paragraph()
+    d.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    d.paragraph_format.keep_with_next = True
+    d.add_run().add_picture(str(ANH / tep), width=Cm(rong))
+    c = doc.add_paragraph()
+    c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    c.add_run(chu).italic = True
 
-    # --- PHẦN 2: HƯỚNG DẪN SỬ DỤNG ---
-    add_heading(doc, "PHẦN II. HƯỚNG DẪN SỬ DỤNG TỪNG BƯỚC (STEP-BY-STEP)", 1)
-    
-    add_heading(doc, "Bước 1: Khởi động Ứng dụng (App Mode)", 2)
-    doc.add_paragraph(style='List Number').add_run("Mở thư mục D:\TOOL GIAO DUC trên máy tính.")
-    doc.add_paragraph(style='List Number').add_run("Click đúp chuột vào file MO_TOOL_GIAO_DUC.bat (Bạn có thể click chuột phải -> Send to Desktop để tạo Shortcut mở nhanh cho những lần sau).")
-    doc.add_paragraph(style='List Number').add_run("Ứng dụng sẽ mở lên dưới dạng cửa sổ độc lập, gọn gàng, không có thanh địa chỉ trình duyệt.")
-    add_image_placeholder(doc, "Giao diện màn hình lúc vừa khởi động file BAT, ứng dụng mở full màn hình không có tab trình duyệt")
 
-    add_heading(doc, "Bước 2: Thao tác trên Cổng điều hướng (Portal)", 2)
-    doc.add_paragraph(style='List Number').add_run("Tại màn hình chính, bạn sẽ thấy 2 nút thẻ lớn: Robot Tạo Đề (Màu tím) và Quản Lý Điểm (Màu xanh).")
-    doc.add_paragraph(style='List Number').add_run("Click vào 'Robot Tạo Đề' để bắt đầu quá trình sinh câu hỏi bằng AI.")
-    
-    add_heading(doc, "Bước 3: Sử dụng AI Agent - Robot Tạo Đề", 2)
-    doc.add_paragraph(style='List Number').add_run("Tại giao diện Robot Tạo Đề, chuẩn bị dữ liệu: Copy một đoạn văn bản bài học, tài liệu môn học (Ví dụ: Lịch sử, Địa lý, GDCD, Tin học...) hoặc bài đọc hiểu tiếng Anh.")
-    doc.add_paragraph(style='List Number').add_run("Dán đoạn văn bản đó vào khung 'Nội dung đầu vào'.")
-    doc.add_paragraph(style='List Number').add_run("Chọn cấu hình (Nếu có): Số lượng câu hỏi muốn sinh ra, độ khó (Dễ, Trung bình, Khó).")
-    doc.add_paragraph(style='List Number').add_run("Bấm nút 'Tạo Đề Bằng AI'.")
-    
-    doc.add_paragraph().add_run("Lưu ý trong quá trình AI xử lý:").bold = True
-    doc.add_paragraph(
-        "- Trên màn hình sẽ xuất hiện thanh trạng thái báo 'Đang kết nối OpenRouter...' hoặc vòng xoay Loading.\n"
-        "- Đột phá công nghệ (AI Routing): Nếu mạng của OpenRouter quá tải và sau 10 giây chưa trả lời, ứng dụng sẽ TỰ ĐỘNG hiển thị thông báo chuyển qua Groq AI (Llama 70B). "
-        "Bạn KHÔNG CẦN F5 hay làm gì cả, AI Agent sẽ tự động chuyển kênh và sinh tiếp đề cho bạn. Đây là ưu điểm tuyệt đối giúp ứng dụng không bao giờ bị 'treo'."
-    )
-    add_image_placeholder(doc, "Giao diện hiển thị nút 'Tạo đề' và thanh loading khi AI đang xử lý (Hiển thị luồng đang chạy)")
+t = doc.add_paragraph("HƯỚNG DẪN SỬ DỤNG TOOL GIÁO DỤC", style="Title")
+t.alignment = WD_ALIGN_PARAGRAPH.CENTER
+t = doc.add_paragraph("Dành cho giáo viên · Cập nhật 15/12/2026")
+t.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-    add_heading(doc, "Bước 4: Duyệt kết quả, Chỉnh sửa và Xuất bản (Export)", 2)
-    doc.add_paragraph(style='List Number').add_run("Sau khoảng 5-15 giây, danh sách các câu hỏi trắc nghiệm sinh ra sẽ được hiển thị trên giao diện dạng bảng.")
-    doc.add_paragraph(style='List Number').add_run("Giáo viên có thể đọc lại, nếu câu nào chưa ưng ý có thể bấm nút Xóa hoặc Sửa trực tiếp trên bảng.")
-    doc.add_paragraph(style='List Number').add_run("Bấm nút 'Tải HTML' hoặc 'Xuất Đề' để lưu bộ đề về máy tính dưới dạng file xem được trên mọi trình duyệt, hỗ trợ định dạng in ấn ra giấy A4 cực đẹp.")
-    add_image_placeholder(doc, "Kết quả bộ đề trắc nghiệm hoàn chỉnh, bôi đậm nút 'Tải HTML'")
+h1("1. Giới thiệu")
+p("Tool Giáo dục là phần mềm của hệ sinh thái “Công cụ giáo dục”, gồm hai ứng dụng chạy trên trình duyệt:")
+muc("Robot Tạo Đề: |tạo đề bằng AI hoặc từ tài liệu có sẵn, phát đề bằng link hoặc mã QR.",
+    "Quản Lý Điểm (EduScore): |đọc điểm từ Google Sheets, thống kê, xếp hạng và xuất Excel theo danh sách lớp.")
+p("Dữ liệu được lưu ở đâu:")
+muc("Điểm học sinh: |Google Sheets của giáo viên. Trình duyệt chỉ giữ một bản sao gần nhất để hiển thị nhanh.",
+    "Cấu hình, danh sách lớp và khóa API: |trình duyệt trên máy của giáo viên. Đổi máy hoặc xóa dữ liệu trình duyệt thì phải nhập lại.",
+    "Đề đã đăng: |kho GitHub công khai. Không đưa thông tin riêng tư của học sinh vào đề.")
+hinh("01_trang_chu.png", "Hình 1. Trang chủ")
 
-    add_heading(doc, "Bước 5: Thao tác trên phân hệ Quản Lý Điểm", 2)
-    doc.add_paragraph(style='List Number').add_run("Nhấn nút quay lại 'Trang Chủ' ở góc trên bên trái, hoặc nhấn nút 'Quản Lý Điểm' trên thanh điều hướng.")
-    doc.add_paragraph(style='List Number').add_run("Giao diện Sổ Điểm hiện ra. Tại đây, bạn nhập Tên Lớp, Tên Học Sinh và Điểm các bài kiểm tra (Miệng, 15 phút, 1 tiết).")
-    doc.add_paragraph(style='List Number').add_run("Hệ thống sẽ tự động tính điểm trung bình môn theo hệ số chuẩn hiện hành.")
-    doc.add_paragraph(style='List Number').add_run("Gõ tên học sinh vào ô Tìm kiếm để lọc ngay lập tức toàn bộ thông tin của học sinh đó. Tính năng tìm kiếm này được tối ưu cực nhanh do dữ liệu lưu Offline.")
-    add_image_placeholder(doc, "Giao diện Quản Lý Điểm với các dòng tên học sinh và bảng điểm")
+h1("2. Cài đặt lần đầu")
+h2("2.1. Mở phần mềm")
+p("Nhấp đúp tệp MO_TOOL_GIAO_DUC.bat trong thư mục phần mềm, hoặc mở bản web: https://truongthaihoavt2010-arch.github.io/tool_giao_duc/")
+h2("2.2. Kết nối AI (bỏ qua nếu chỉ tạo đề từ tài liệu)")
+buoc("Tạo khóa API tại platform.deepseek.com, mục API Keys.",
+     "Ở trang chủ, dán khóa vào ô “Cấu hình DeepSeek AI”, chọn mô hình rồi bấm Kết nối.",
+     "Nếu cần AI dự phòng, nhập thêm khóa Groq hoặc OpenRouter ở trang Google Sheets của Robot Tạo Đề.")
+h2("2.3. Kết nối Google Sheets")
+buoc("Trong Robot Tạo Đề, vào trang Google Sheets, bấm “Sao chép mã”.",
+     "Mở một Google Sheets, chọn Tiện ích mở rộng › Apps Script, xóa mã cũ, dán mã mới và bấm Lưu.",
+     "Chọn Triển khai › Tùy chọn triển khai mới › Ứng dụng web. Thực thi: Tôi. Quyền truy cập: Bất kỳ ai.",
+     "Sao chép URL ứng dụng web, dán vào phần mềm rồi bấm “Lưu & kiểm tra kết nối”. Phần mềm phải báo Apps Script phiên bản 4 và đã bảo vệ bằng mã đọc.")
+p("Khi cập nhật mã: Triển khai › Quản lý các lần triển khai › Sửa › Phiên bản mới. Chỉ bấm Lưu hoặc Chạy thì URL vẫn dùng mã cũ. Không bấm Chạy hàm doPost và doGet.")
+hinh("05_ket_noi_google_sheets.png", "Hình 2. Trang kết nối Google Sheets", 10)
+h2("2.4. Nhập danh sách lớp")
+p("Vào trang Quản lý lớp học, thêm lớp, bấm Danh sách rồi dán cột họ tên từ Excel. Phần mềm tự bỏ số thứ tự và tên trùng.")
+hinh("04_quan_ly_lop.png", "Hình 3. Dán danh sách học sinh", 9)
+h2("2.5. Kết nối GitHub (nếu muốn phát đề bằng link)")
+p("Tạo một token loại fine-grained, chỉ cấp cho các kho đề thi, quyền Contents: Read and write. Dán vào trang Google Sheets › Đăng đề lên GitHub rồi bấm “Lưu & kiểm tra”. Chỉ nhập token trên phần mềm chạy ở máy tính, không nhập trên bản web.")
 
-    doc.add_paragraph("\n")
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = p.add_run("--- HẾT ---")
-    run.bold = True
-    
-    output_path = r"D:\TOOL GIAO DUC\HuongDanSuDung_Tool_Giao_Duc.docx"
-    doc.save(output_path)
-    print(f"DONE|{output_path}")
+h1("3. Tạo đề")
+buoc("Chọn môn, khối, lớp áp dụng, loại kiểm tra, thời gian, lần kiểm tra và số lần làm tối đa.",
+     "Tạo bằng AI: nhập chủ đề, số câu từng dạng, tỷ lệ Dễ/Trung bình/Khó, rồi bấm “Tạo tự động bằng AI”.",
+     "Hoặc tạo từ tài liệu: tải file mẫu, soạn theo mẫu (Câu 1: … A. … Đáp án đúng: …) rồi tải lên. Cách này không cần AI.",
+     "Xem trước đề: kiểm tra từng câu hỏi, đáp án, lời giải và mức độ. Chỉ phát đề sau khi đã duyệt.")
+p("AI có thể tạo câu hỏi hoặc đáp án sai. Giáo viên chịu trách nhiệm duyệt nội dung. Không gửi thông tin cá nhân của học sinh vào AI.")
+hinh("02_robot_tao_de.png", "Hình 4. Thiết lập đề", 12.5)
+hinh("03_xem_truoc_de.png", "Hình 5. Xem trước và duyệt đề")
 
-if __name__ == '__main__':
-    create_document()
+h1("4. Phát đề và làm bài")
+buoc("Trong cửa sổ Xem trước đề, chọn “Xáo trộn câu hỏi & đáp án” và “Học sinh chọn tên từ danh sách lớp” nếu cần.",
+     "Bấm “Đăng lên GitHub & lấy link”, kiểm tra kho theo môn, đặt tên đề và chờ link hoạt động.",
+     "Gửi link hoặc mã QR. Trong Zalo, học sinh chọn ⋯ › Mở bằng trình duyệt.",
+     "Học sinh chọn lớp, chọn tên, làm bài, nộp bài và chờ dòng “Đã lưu điểm thành công”. Nếu mất mạng, bấm “Gửi lại điểm”.",
+     "Kiểm tra xong, bấm “Gỡ đề”.")
+hinh("07_dang_de_github_qr.png", "Hình 6. Link và mã QR của đề")
+
+h1("5. Xem điểm và xuất báo cáo")
+muc("Dashboard: |số lượt kiểm tra, điểm trung bình, bảng xếp loại theo lớp.",
+    "Bảng điểm: |xem “Điểm cao nhất” hoặc “Tất cả lần nộp”; chọn một lớp và một môn để xuất Excel theo danh sách lớp.",
+    "Xếp hạng, Biểu đồ: |điểm trung bình từng học sinh, phổ điểm, tỷ lệ xếp loại.",
+    "Sao lưu: |tải toàn bộ dữ liệu ra CSV; nên làm ít nhất cuối mỗi học kỳ.")
+p("Cách tính: lấy điểm cao nhất trong số lần làm cho phép, bỏ bài gửi trùng. Nhóm điểm nội bộ: Tốt từ 8; Khá từ 6,5; Đạt từ 5; Chưa đạt dưới 5. Nhóm điểm này không thay thế quy định đánh giá chính thức.")
+hinh("11_qld_dashboard.png", "Hình 7. Dashboard Quản Lý Điểm (dữ liệu mẫu, tên học sinh hư cấu)")
+
+h1("6. Lỗi thường gặp")
+b = doc.add_table(rows=1, cols=2)
+b.style = "Table Grid"
+for o, x in zip(b.rows[0].cells, ("Hiện tượng", "Cách xử lý")):
+    o.paragraphs[0].add_run(x).bold = True
+for x in (("Không chọn được lớp trên điện thoại", "Mở link bằng trình duyệt, không mở trong khung xem trước của Zalo."),
+          ("Link đề báo 404", "Chờ 1 – 2 phút rồi tải lại trang."),
+          ("Tải điểm chậm hoặc lỗi", "Phần mềm tự thử lại; sau ít phút bấm Làm mới."),
+          ("“Sai mã đọc dữ liệu”", "Sao chép lại mã Apps Script và triển khai Phiên bản mới (mục 2.3)."),
+          ("AI báo lỗi hoặc hết tiền", "Tạo đề từ tài liệu, dùng lại đề trong “Đề của tôi”, hoặc dùng khóa AI dự phòng."),
+          ("Học sinh phải tự gõ tên", "Nhập danh sách lớp, ghi đúng tên lớp ở ô Lớp áp dụng rồi xuất lại đề.")):
+    for o, y in zip(b.add_row().cells, x):
+        o.text = y
+
+h1("7. Lưu ý an toàn")
+muc("Giữ riêng khóa API, token GitHub và mã đọc dữ liệu; không gửi qua nhóm chat, không đưa lên kho công khai.",
+    "Không đăng danh sách học sinh hoặc bảng điểm lên kho công khai.",
+    "Đề có chức năng chọn tên từ danh sách sẽ chứa họ tên học sinh trong tệp. Cân nhắc trước khi đăng công khai và gỡ đề ngay khi kiểm tra xong.",
+    "Chọn tên chưa xác thực danh tính. Cần giám sát và đối chiếu trước khi dùng điểm chính thức.")
+
+ra = GOC / "HuongDanSuDung_Tool_Giao_Duc.docx"
+doc.save(ra)
+print("Đã tạo", ra.name)

@@ -1,6 +1,6 @@
 # 📖 SỔ TAY DỰ ÁN: TOOL GIÁO DỤC (AI Robot)
 
-> Tác giả: **Trương Thái Hòa** · Cập nhật: **01/10/2026** (sau khi hoàn thiện hồ sơ SKKN)
+> Tác giả: **Trương Thái Hòa** · Cập nhật: **15/12/2026** (đồng bộ với hồ sơ sáng kiến theo Mẫu số 1)
 > Kho mã nguồn: https://github.com/truongthaihoavt2010-arch/tool_giao_duc
 > Bản web: https://truongthaihoavt2010-arch.github.io/tool_giao_duc/
 
@@ -45,7 +45,7 @@ TOOL GIAO DUC/
 ├── MO_TOOL_GIAO_DUC.bat        Mở phần mềm bằng Chrome/Edge
 ├── SO_TAY_DU_AN.md             Sổ tay này
 ├── KE_HOACH_VIET_DU_AN.md      Kế hoạch đã thực hiện: vấn đề → phân tích → quyết định → kiểm chứng
-├── SKKN_TOOL_GIAO_DUC.docx     Báo cáo Sáng kiến kinh nghiệm (18 trang, 15 hình, theo thể thức Nghị định 30)
+├── HuongDanSuDung_Tool_Giao_Duc.docx  Hướng dẫn sử dụng cho giáo viên (tạo bằng tao_hdsd.py)
 ├── SKKN_anh_minh_chung/        17 ảnh chụp phần mềm dùng làm minh chứng (dữ liệu mẫu, tên học sinh hư cấu)
 ├── shared/
 │   ├── scores.js               Bộ xử lý điểm DÙNG CHUNG cho 2 ứng dụng (có rosterTable: bảng điểm theo danh sách lớp)
@@ -64,7 +64,7 @@ TOOL GIAO DUC/
 │   ├── index.html, style.css, app.js   App Quản Lý Điểm (JavaScript thuần)
 ├── de-thi/                     Đề đã đăng trong kho này (Khảo sát Tin 6, 7)
 └── tests/                      Bộ test tự động (chạy bằng node)
-    ├── test_scores.js          26 test — bộ xử lý điểm
+    ├── test_scores.js          39 test — bộ xử lý điểm
     ├── test_apps_script.js     56 test — Apps Script với Google Sheets giả lập
     ├── test_parse_local.js      4 test — đọc đề từ tài liệu / file mẫu Word
     ├── test_review.js          31 test — đề ôn tập (.docx): số câu thêm, xáo trộn, không lộ đáp án
@@ -97,7 +97,7 @@ TOOL GIAO DUC/
    - Robot Tạo Đề → trang **Google Sheets** → **Sao chép mã** (mã đã có sẵn *mã đọc dữ liệu* riêng của bạn).
    - Mở Google Sheets → **Tiện ích mở rộng › Apps Script** → xóa mã cũ, dán mã, **Lưu**.
    - Lần đầu: **Triển khai › Tùy chọn triển khai mới › Ứng dụng web** · Thực thi: *Tôi* · Quyền truy cập: *Bất kỳ ai* → copy **URL ứng dụng web**.
-   - Dán URL vào app → **Lưu & kiểm tra kết nối** → phải thấy *"✅ Apps Script phiên bản 3 · đã bảo vệ bằng mã đọc"*.
+   - Dán URL vào app → **Lưu & kiểm tra kết nối** → phải thấy *"✅ Apps Script phiên bản 4 · đã bảo vệ bằng mã đọc"*.
 3. **Danh sách học sinh:** trang **Quản lý lớp học** → thêm lớp → **Danh sách** → dán cột họ tên từ Excel (tự bỏ số thứ tự, tên trùng).
 4. **(Tùy chọn) Đăng đề qua GitHub:** 10 kho theo môn đã tạo sẵn (thêm GDCD ngày 13/10/2026) (xem mục 3.7). Chỉ cần tạo **một token** *fine-grained* (Only select repositories → chọn 10 kho `kttx-…`, quyền **Contents: Read and write**) → dán ở trang Google Sheets › Đăng đề lên GitHub → **Lưu & kiểm tra** (phải thấy "10/10 kho sẵn sàng"). Chỉ nhập token trên phần mềm chạy ở máy tính, không nhập trên bản web.
 
@@ -218,12 +218,14 @@ Robot Tạo Đề ──xuất / đăng GitHub──▶ Đề thi (.html / link)
 - Chèn dữ liệu vào template: `JSON.stringify` + escape `<` + **hàm thay thế** trong `String.replace` (tránh lỗi với `"`, `$&`, `</script>`).
 - Đổi CSS/JS → tăng `?v=` trong `<link>/<script>` để trình duyệt tải bản mới.
 - Ngày giờ: dùng giờ máy, **không dùng `toISOString()`** (UTC lệch ngày trước 7 giờ sáng).
-- **Trước khi commit:** chạy đủ 4 file test:
+- **Trước khi commit:** chạy đủ 6 file test (tổng 231, đạt 100% tại mốc 13/10/2026):
   ```
   node tests/test_scores.js
   node tests/test_apps_script.js
   node tests/test_parse_local.js
   node tests/test_difficulty.js
+  node tests/test_review.js
+  node tests/test_roster_xlsx.js
   ```
 - Push bằng Git Credential Manager (đăng nhập qua trình duyệt). **Không để token trong địa chỉ remote.**
 
@@ -233,7 +235,7 @@ Robot Tạo Đề ──xuất / đăng GitHub──▶ Đề thi (.html / link)
 
 ### Giai đoạn 1 — Khởi tạo (15/08/2026) · `e4f8672`
 - Dựng hệ sinh thái: trang chủ, **Robot Tạo Đề** (AI tạo đề qua OpenRouter/Groq, DeepSeek từ trang chủ), **Quản Lý Điểm** (bản React đã build sẵn, không kèm mã nguồn), mẫu đề thi HTML, Apps Script ghi/đọc điểm.
-- **Hệ thống độ khó:** `calculateDifficultyQuota`, `normalizeDifficulty`, `balanceDifficultyQuota` (76 test); hiển thị số câu theo tỷ lệ real-time; prompt theo Nhận biết / Thông hiểu / Vận dụng.
+- **Hệ thống độ khó:** `calculateDifficultyQuota`, `normalizeDifficulty`, `balanceDifficultyQuota` (76 test); hiển thị số câu theo tỷ lệ real-time; prompt theo Nhận biết / Thông hiểu / Vận dụng. Phần này xây dựng từ tháng 8/2026, đưa lên kho mã nguồn ngày 28 – 29/09/2026.
 - Sửa lỗi phân tách lớp (`;` → `,`).
 
 ### Giai đoạn 2 — Sửa lỗi & đồng bộ tin cậy (28/09/2026)
@@ -276,10 +278,19 @@ Robot Tạo Đề ──xuất / đăng GitHub──▶ Đề thi (.html / link)
 
 ### Giai đoạn 6 — Hoàn thiện hồ sơ SKKN (01/10/2026) · `8ba053a`, `47c90b0`
 - Viết lại `SO_TAY_DU_AN.md` đầy đủ; viết `KE_HOACH_VIET_DU_AN.md` (14 kế hoạch đã thực hiện, 12 quyết định thiết kế, bài học).
-- **Báo cáo SKKN mới** `SKKN_TOOL_GIAO_DUC.docx` (18 trang): giữ nguyên hệ thống tiêu đề/tiểu mục và căn cứ pháp lý của bản `SKKN2027_Antigravity_HoanMy_ND30.docx`; thay nội dung bằng dự án hiện tại; **15 hình chụp từ phần mềm** + bảng số liệu thực tế (555 lượt gửi, 148 bài trùng bị loại, 407 lần làm hợp lệ, 282 lượt kiểm tra, ĐTB 7,79, Đạt trở lên 90,1%).
+- **Báo cáo SKKN bản 01/10/2026:** viết lại theo dự án thực tế, 15 hình chụp từ phần mềm + bảng số liệu khảo sát đầu năm (555 lượt gửi, 148 bài trùng bị loại, 407 lần làm hợp lệ, 282 lượt kiểm tra, ĐTB 7,79, Đạt trở lên 90,1%). Bản này đã được thay bằng hồ sơ theo Mẫu số 1 (Giai đoạn 8).
 - **Ảnh minh chứng** chụp bằng Chrome headless với **dữ liệu mẫu** (tên học sinh hư cấu, phân bố điểm khớp số liệu thật) để bảo vệ dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP). Bỏ khỏi báo cáo các nội dung bản cũ mô tả nhưng phần mềm không có (email phụ huynh, biểu đồ Radar, khóa bài khi chuyển tab).
 - Tác giả chủ động xóa 4 file Word SKKN cũ (vẫn còn trong lịch sử Git).
 - Xác nhận cách chọn tên theo lớp đã có sẵn; không thay đổi tính năng (đóng băng).
+
+### Giai đoạn 8 — Hồ sơ sáng kiến theo Mẫu số 1 (04/11 – 15/12/2026)
+- Soạn lại hồ sơ theo Mẫu số 1 (Quyết định 18/2026/QĐ-UBND; Kế hoạch 58/KH-THCS.KL ngày 04/11/2026 của trường). Hồ sơ Word nộp riêng cho Hội đồng, không lưu trong kho này.
+- **Số liệu đến 04/11/2026** (tất cả môn): 2.220 lượt gửi, 186 bài trùng bị loại, 2.034 lần làm hợp lệ, 1.358 lượt kiểm tra, ĐTB 8,00, từ 5 điểm trở lên 1.234 (90,9%). Báo cáo gốc hiển thị 603 học sinh vì tên lớp "7/5", "7/6" bị bảng tính đổi thành ngày tháng; gộp về 7A5, 7A6 còn **589**.
+- **Số liệu đến 18/11/2026:** 15 lớp, 4 môn (Tin học, GDCD, Lịch sử, Địa lý), 597 học sinh, 1.526 lượt kiểm tra, ĐTB 8,17, từ 5 điểm trở lên 1.400 (91,7%).
+- **Số 282 và 325:** 282 là số lượt khảo sát tại ngày 29/09/2026; 325 là số học sinh có đủ bài khảo sát và bài giữa kỳ I, ghép từ dữ liệu đến 18/11/2026 (gồm cả bài khảo sát nộp sau 29/09).
+- **Thời gian ra đề 20 câu:** soạn thủ công khoảng 90 phút (tác giả ghi nhận); Robot sinh đề khoảng 2 phút, giáo viên duyệt khoảng 3 phút (đo trong ngày đầu tiên ra đề, các đề sau có thể khác).
+- 15/12/2026: gỡ khỏi kho các báo cáo sáng kiến cũ vì chứa số ước tính, chưa kiểm chứng (vẫn còn trong lịch sử Git); viết lại hướng dẫn sử dụng cho đúng phần mềm hiện tại.
+- Công cụ "Nhận Diện Điểm" (nhập điểm bài giấy từ ảnh) có bản thử nghiệm ngày 23 – 24/11/2026, **chưa có trong kho này** và không tính vào kết quả của hồ sơ.
 
 ---
 
@@ -308,27 +319,20 @@ Robot Tạo Đề ──xuất / đăng GitHub──▶ Đề thi (.html / link)
 
 ---
 
-## 10. 📌 TRẠNG THÁI HIỆN TẠI & VIỆC CẦN LÀM (01/10/2026)
+## 10. 📌 TRẠNG THÁI HIỆN TẠI & VIỆC CẦN LÀM (15/12/2026)
 
-- **Mã nguồn:** đã push đến `47c90b0`. Toàn bộ test đạt: 26 · 24 · 4 · 76.
-- **Hồ sơ SKKN:** `SKKN_TOOL_GIAO_DUC.docx` + `SKKN_anh_minh_chung/` + `KE_HOACH_VIET_DU_AN.md` đã hoàn thành và đưa lên GitHub. **Kho đang công khai** — ảnh/báo cáo chỉ chứa dữ liệu mẫu, nhưng cân nhắc trước khi chia sẻ rộng.
-- **DeepSeek hết tiền** (tác giả chưa soạn đề mới) → chưa kiểm tra thực tế phần tạo đề bằng AI và chưa xuất đề mới có danh sách học sinh.
-- **Apps Script:** giáo viên đã triển khai v3 và kiểm tra kết nối. URL cũ `…AKfycbywuNpk…` **vẫn chạy bản cũ** (không đòi mã) — có thể v3 đã được triển khai thành URL mới. Các đề đã phát (kể cả `de-thi/`) vẫn gửi điểm về URL cũ: **điểm không mất** nhưng URL cũ **chưa được bảo vệ**.
-- **Google Sheet** "ROBOT LUU DIEM" thuộc tài khoản Google "L" (không phải `truongthaihoavt2010@gmail.com`).
+- **Mã nguồn trong kho:** tính năng dừng ở mốc 13/10/2026 (26 lần cập nhật, khoảng 8.900 dòng, không tính thư viện, mã tự sinh và kiểm thử). Kiểm thử tại mốc này: 39 · 56 · 4 · 76 · 31 · 25 = **231**, đạt 100%. Sau mốc đó kho chỉ cập nhật tài liệu.
+- **Hồ sơ sáng kiến:** theo Mẫu số 1, nộp riêng. Minh chứng trong kho: mã nguồn, sổ tay này, `KE_HOACH_VIET_DU_AN.md`, `SKKN_anh_minh_chung/`, `tests/`.
+- **Kho đang công khai:** không đưa danh sách học sinh, điểm cá nhân, khóa API, mã đọc hoặc thông tin tài khoản lên đây. Ảnh minh chứng chỉ dùng dữ liệu mẫu.
 
-**Việc giáo viên cần làm:**
-- [ ] Cập nhật Apps Script lên **bản 4** (để lưu Loại kiểm tra): trang Google Sheets › Sao chép mã › dán › Triển khai › Phiên bản mới.
-- [ ] Cập nhật **lần triển khai cũ** lên v3: Quản lý các lần triển khai › chọn lần triển khai cũ › Sửa › Phiên bản mới.
-- [ ] Chạy `saoLuu`, rồi `xoaBaiNopTrung`.
-- [ ] Nạp tiền DeepSeek (hoặc nhập key Groq miễn phí) để tạo đề bằng AI.
-- [ ] Nhập danh sách học sinh các lớp, rồi **xuất lại** đề (Khảo sát Tin 6, 7 đang là bản chưa có danh sách chọn tên).
-- [ ] Rà soát SKKN trước khi nộp: tên trường/đơn vị, bảng so sánh thời gian (là ước tính), số liệu mới nhất từ Quản Lý Điểm (mục 4.1.3).
-- [ ] Tạo **một token** fine-grained cho 10 kho `kttx-…` (Contents: Read and write) và dán vào trang Google Sheets › Đăng đề lên GitHub (mục 3.7).
-- [ ] Kiểm tra token GitHub cũ (`ghp_…`) đã bị thu hồi.
-- [ ] Đổi mật khẩu admin đang lưu dạng chữ trong Sheet `HOSOHS20262027` (tab TaiKhoan) — không thuộc dự án này nhưng đã phát hiện.
+**Việc cần duy trì:**
+- [ ] Mọi lần triển khai Apps Script đang dùng đều ở bản 4 và có mã đọc (mục 3.2).
+- [ ] Chạy `saoLuu` định kỳ, nhất là cuối học kỳ.
+- [ ] Nhập danh sách học sinh trước khi xuất đề, để học sinh chọn tên thay vì tự gõ.
+- [ ] Ghi thời gian sinh đề, thời gian duyệt và số câu phải sửa của từng đề.
+- [ ] Đối chiếu điểm trước khi dùng làm điểm chính thức.
 
-**Chưa kiểm tra thực tế:** tạo đề bằng AI (DeepSeek hết tiền), AI dự phòng Groq/OpenRouter với key thật, đăng đề GitHub thật, làm bài trên iPhone thật.
-**Lỗi cũ vô hại, chưa sửa:** `hideLoading is not defined` ở trang chủ khi vừa mở (không ảnh hưởng người dùng).
+**Giới hạn đã biết:** chọn tên chưa xác thực danh tính; đề chấm ngay trên trình duyệt nên chưa bảo đảm bí mật đáp án và tính toàn vẹn của điểm; câu hỏi do AI tạo phải được giáo viên duyệt trước khi phát.
 
 ---
 

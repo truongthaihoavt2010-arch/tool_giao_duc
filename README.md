@@ -62,7 +62,6 @@ tool_giao_duc/
 ├── quan-ly-diem/           # Quản Lý Điểm (EduScore)
 │   ├── index.html
 │   └── icons.svg
-├── tao_sang_kien.py        # Script tạo báo cáo sáng kiến
 ├── tao_hdsd.py             # Script tạo hướng dẫn sử dụng
 └── *.docx                  # Tài liệu báo cáo
 ```
